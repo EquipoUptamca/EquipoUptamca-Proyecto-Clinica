@@ -1,0 +1,76 @@
+{% extends 'base_public.html' %}
+{% block title %}Términos | MedAsistencia{% endblock %}
+{% block meta_extra %}
+    <meta name="description" content="Términos de Servicio de MedAsistencia - Centro Médico Docente El Paso" />
+    <meta name="keywords" content="términos de servicio, condiciones de uso, acuerdo médico">
+    <meta name="author" content="Centro Médico Docente El Paso">
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/public_index.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/public_content.css') }}">
+{% endblock %}
+
+{% block body %}
+  {% include 'partials/_public_header.html' %}
+  
+  <main class="container" style="padding: 4rem 0; min-height: 70vh;">
+    <section class="terms-content">
+      <h1 class="section-title" style="margin-bottom: 2rem; animation: fadeInUp 0.8s ease-out;">Términos de Servicio</h1>
+      
+      <div class="warning-note">
+        <strong>⚠️ Importante:</strong> Al utilizar MedAsistencia, usted acepta cumplir con estos términos y todas las leyes aplicables de protección de datos médicos.
+      </div>
+      
+      <div class="content-card">
+        <h2>1. Aceptación de los Términos</h2>
+        <p>Al utilizar MedAsistencia, usted acepta cumplir con estos términos de servicio y todas las leyes y regulaciones aplicables relacionadas con la práctica médica y protección de datos.</p>
+      </div>
+
+      <div class="content-card">
+        <h2>2. Uso del Servicio</h2>
+        <p>El servicio está destinado exclusivamente para:</p>
+        <ul>
+          <li>Gestión médica profesional</li>
+          <li>Programación de citas médicas</li>
+          <li>Mantenimiento de registros médicos</li>
+          <li>Comunicación médico-paciente</li>
+          <li>Generación de reportes clínicos</li>
+        </ul>
+      </div>
+
+      <div class="content-card">
+        <h2>3. Responsabilidades del Usuario</h2>
+        <p>Los usuarios se comprometen a:</p>
+        <ul>
+          <li>Proporcionar información verídica y actualizada</li>
+          <li>Mantener la confidencialidad de sus credenciales</li>
+          <li>Utilizar el servicio de manera ética y profesional</li>
+          <li>Respetar la privacidad de los pacientes</li>
+          <li>Reportar cualquier uso no autorizado inmediatamente</li>
+        </ul>
+      </div>
+
+      <div class="content-card">
+        <h2>4. Limitaciones de Responsabilidad</h2>
+        <p>MedAsistencia no se hace responsable por:</p>
+        <ul>
+          <li>Uso indebido de la plataforma</li>
+          <li>Problemas derivados de información incorrecta</li>
+          <li>Interrupciones del servicio por causas ajenas a nuestro control</li>
+          <li>Decisiones médicas basadas en la información proporcionada</li>
+        </ul>
+      </div>
+
+      <div class="content-card">
+        <h2>5. Modificaciones</h2>
+        <p>Nos reservamos el derecho de modificar estos términos en cualquier momento. Las actualizaciones serán notificadas a los usuarios con 30 días de anticipación.</p>
+        <p style="margin-top: 1rem; font-style: italic; color: var(--text-light);">
+          Última actualización: Octubre 2025
+        </p>
+      </div>
+    </section>
+  </main>
+  
+  {% include 'partials/_public_footer.html' %}
+  {% endblock %}

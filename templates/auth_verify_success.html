@@ -1,0 +1,26 @@
+{% extends 'base_public.html' %}
+{% block title %}Correo Verificado | MedAsistencia{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block body %}
+    <div class="login-container text-center">
+        <div class="login-header" style="background: var(--color-success-soft);">
+            <div class="mb-3">
+                <i class="fas fa-check-circle fa-4x" style="color: var(--color-success-strong);"></i>
+            </div>
+            <h2 style="color: var(--color-success-strong);">¡Correo Verificado!</h2>
+            <p style="color: var(--color-success-strong);">Tu cuenta ha sido activada exitosamente.</p>
+        </div>
+        
+        <div class="login-body" style="padding-top: 1rem; padding-bottom: 2rem;">
+            <div class="d-flex justify-content-center">
+                <a href="{{ url_for('views.login_page') }}" class="btn-submit" style="display: inline-flex; width: auto; min-width: 220px; text-decoration: none; padding: 0 2rem;">
+                    Ir al Inicio de Sesión
+                </a>
+            </div>
+        </div>
+    </div>
+{% endblock %}

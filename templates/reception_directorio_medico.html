@@ -1,0 +1,42 @@
+{% extends 'base_private.html' %}
+
+{% block title %}Directorio Médico | MedAsistencia{% endblock %}
+
+{% block content %}
+    <div class="header-bar">
+        <h1 class="h2"><i class="fas fa-address-book me-2 text-success"></i> Directorio Médico</h1>
+    </div>
+
+    <div class="container-fluid py-4">
+        <!-- Barra de búsqueda -->
+        <div class="card filter-card mb-4">
+            <div class="card-body">
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-end-0"><i class="fas fa-search"></i></span>
+                    <input type="text" id="searchDirectory" class="form-control border-start-0" placeholder="Buscar por nombre de médico o especialidad...">
+                </div>
+            </div>
+        </div>
+
+        <!-- Contenedor del Directorio (Acordeón) -->
+        <div id="directory-loader" class="text-center p-5">
+            <div class="spinner-border text-success" style="width: 3rem; height: 3rem;" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+            <p class="mt-3 text-muted">Cargando directorio médico...</p>
+        </div>
+
+        <div class="accordion" id="directoryAccordion"></div>
+
+        <div id="no-results" class="text-center p-5" style="display: none;">
+            <i class="fas fa-folder-open fa-4x text-light mb-3"></i>
+            <h4 class="text-muted">No se encontraron resultados</h4>
+            <p class="text-muted">Intente con otro término de búsqueda.</p>
+        </div>
+    </div>
+{% endblock %}
+
+{% block page_scripts %}
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="{{ url_for('static', filename='js/reception_directorio_medico.js') }}"></script>
+{% endblock %}

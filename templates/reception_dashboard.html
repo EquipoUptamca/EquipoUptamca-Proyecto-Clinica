@@ -1,0 +1,85 @@
+{% extends 'base_private.html' %}
+
+{% block title %}Dashboard Recepción | MedAsistencia{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reception_dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+    <div class="header-bar">
+        <h1 class="h2"><i class="fas fa-concierge-bell me-2 text-success"></i> Dashboard de Recepción</h1>
+        <div class="btn-toolbar mb-2 mb-md-0 d-flex gap-2">
+            <a href="{{ url_for('views.nueva_cita') }}" class="btn btn-sm btn-success"><i class="fas fa-plus me-1"></i> Nueva Cita</a>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="refreshStatsBtn" title="Recargar estadísticas">
+                <i class="fas fa-sync-alt" id="refreshStatsIcon"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-4" id="stats-container">
+        <div class="col-12 col-md-6 col-lg-3">
+            <div class="card stat-card bg-info text-white">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div><h6 class="card-title">Citas para Hoy</h6><h2 class="mb-0" id="today-appointments">-</h2></div>
+                    <i class="fas fa-calendar-day fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-lg-3">
+            <div class="card stat-card bg-warning text-dark">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div><h6 class="card-title">Citas por Confirmar (Hoy)</h6><h2 class="mb-0" id="to-confirm">-</h2></div>
+                    <i class="fas fa-hourglass-half fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-lg-3">
+            <div class="card stat-card bg-success text-white">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div><h6 class="card-title">Nuevos Pacientes (Semana)</h6><h2 class="mb-0" id="weekly-new-patients">-</h2></div>
+                    <i class="fas fa-user-plus fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-lg-3">
+            <div class="card stat-card bg-danger text-white">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div><h6 class="card-title">Total Citas Pendientes</h6><h2 class="mb-0" id="pending-appointments">-</h2></div>
+                    <i class="fas fa-tasks fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card table-card">
+                <div class="card-header"><h5 class="mb-0"><i class="fas fa-rocket me-2"></i>Accesos Rápidos</h5></div>
+                <div class="card-body">
+                    <div class="row g-3 quick-access-row">
+                        <div class="col-4">
+                            <a href="{{ url_for('views.pacientes') }}" class="d-block btn btn-outline-primary p-3 text-center h-100">
+                                <i class="fas fa-users fa-2x mb-2"></i><h6 class="mb-0">Gestionar Pacientes</h6>
+                            </a>
+                        </div>
+                        <div class="col-4">
+                            <a href="{{ url_for('views.citas') }}" class="d-block btn btn-outline-primary p-3 text-center h-100">
+                                <i class="fas fa-calendar-check fa-2x mb-2"></i><h6 class="mb-0">Ver Agenda de Citas</h6>
+                            </a>
+                        </div>
+                        <div class="col-4">
+                            <a href="{{ url_for('views.horarios_recep') }}" class="d-block btn btn-outline-primary p-3 text-center h-100">
+                                <i class="fas fa-clock fa-2x mb-2"></i><h6 class="mb-0">Consultar Horarios</h6>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block page_scripts %}
+    <script src="{{ url_for('static', filename='js/reception_dashboard.js') }}"></script>
+{% endblock %}

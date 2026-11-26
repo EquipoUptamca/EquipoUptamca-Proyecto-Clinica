@@ -1,0 +1,280 @@
+/* MedAsistencia — Design System
+   Única fuente de verdad para tokens, tipografía y reset global. */
+
+:root {
+  color-scheme: light;
+
+  /* Identidad visual */
+  --color-primary: #1a936f;
+  --color-primary-strong: #116c50;
+  --color-primary-soft: #e8f5f0;
+  --color-primary-light: #2a9d6f;
+  --color-secondary: #0b3954;
+  --color-secondary-strong: #08283d;
+  --color-accent: #ffc857;
+  --color-form-primary: #2c3e50;
+  --color-form-secondary: #3498db;
+  --color-form-light: #ecf0f1;
+  --color-form-danger: #dc3545;
+
+  /* Estados */
+  --color-success: #5cb85c;
+  --color-success-strong: #287d45;
+  --color-success-soft: #e8f5e9;
+  --color-warning: #f0ad4e;
+  --color-warning-strong: #875100;
+  --color-warning-soft: #fff3cd;
+  --color-danger: #d9534f;
+  --color-danger-strong: #b42318;
+  --color-danger-soft: #fcebea;
+  --color-info: #5bc0de;
+  --color-info-strong: #176b87;
+  --color-info-soft: #d1ecf1;
+
+  /* Estados de citas */
+  --color-appointment-scheduled: #3498db;
+  --color-appointment-confirmed: #2ecc71;
+  --color-appointment-completed: #27ae60;
+  --color-appointment-cancelled: #e74c3c;
+  --color-appointment-pending: #f39c12;
+
+  /* Neutros */
+  --color-text: #212529;
+  --color-text-muted: #6c757d;
+  --color-text-inverse: #ffffff;
+  --color-background: #f8f9fa;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8f9fa;
+  --color-border: #dee2e6;
+  --color-border-soft: #e9ecef;
+
+  /* Tipografía accesible */
+  --font-family-base: 'Montserrat', 'Segoe UI', Arial, sans-serif;
+  --font-size-xs: 0.875rem;
+  --font-size-sm: 1rem;
+  --font-size-base: 1.125rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: 1.75rem;
+  --font-size-3xl: 2.125rem;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-body: 1.5;
+  --line-height-heading: 1.2;
+
+  /* Ritmo compacto */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+
+  /* Superficies */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-pill: 999px;
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 5px 15px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 15px 35px rgba(0, 0, 0, 0.1);
+  --shadow: var(--shadow-md);
+  --transition-fast: 160ms ease;
+  --transition-base: 220ms ease;
+
+  /* Estructura y capas */
+  --layout-sidebar-width: 15.625rem;
+  --layout-sidebar-collapsed: 5rem;
+  --layout-content-max: 116rem;
+  --layout-page-gutter: clamp(0.875rem, 1.35vw, 1.5rem);
+  --size-control-min: 3rem;
+  --z-sidebar: 1000;
+  --z-mobile-overlay: 1090;
+  --z-mobile-menu: 1100;
+  --z-dropdown: 1110;
+  --z-modal: 1200;
+  --z-chatbot: 1050;
+  --z-tooltip: 1300;
+
+  /* Colores auxiliares de dominio */
+  --color-gender-female: #e74c3c;
+  --color-gender-male: #3498db;
+  --color-gender-unspecified: #95a5a6;
+  --color-schedule-available: #d4edda;
+  --color-schedule-available-text: #155724;
+  --color-schedule-unavailable: #f8d7da;
+  --color-schedule-unavailable-text: #721c24;
+  --color-schedule-break: #fff3cd;
+  --color-schedule-break-text: #856404;
+  --color-schedule-appointment: #d1ecf1;
+  --color-schedule-appointment-text: #0c5460;
+
+  /* Alias transitorios para mantener las vistas durante la migración.
+     Se eliminarán cuando las plantillas dejen de usar los nombres antiguos. */
+  --primary-color: var(--color-primary);
+  --primary-dark: var(--color-primary-strong);
+  --primary-light: var(--color-primary-light);
+  --primary-soft: var(--color-primary-soft);
+  --primary-green: var(--color-primary);
+  --primary-green-dark: var(--color-primary-strong);
+  --primary-green-soft: var(--color-primary-soft);
+  --secondary-color: var(--color-secondary);
+  --secondary-dark: var(--color-secondary-strong);
+  --accent-color: var(--color-accent);
+  --accent-red: var(--color-appointment-cancelled);
+  --success-color: var(--color-success);
+  --warning-color: var(--color-warning);
+  --error-color: #d9534f;
+  --danger-color: #d32f2f;
+  --info-color: #5bc0de;
+  --text-dark: var(--color-text);
+  --text-light: var(--color-text-muted);
+  --bg-color: var(--color-background);
+  --surface-color: var(--color-surface);
+  --border-color: var(--color-border);
+  --border-light: var(--color-border-soft);
+  --dark-color: var(--color-secondary);
+  --light-color: var(--color-success-soft);
+  --white: #ffffff;
+  --font-family: var(--font-family-base);
+  --border-radius: var(--radius-md);
+  --border-radius-sm: var(--radius-sm);
+  --border-radius-lg: var(--radius-lg);
+  --border-radius-full: var(--radius-pill);
+  --transition: var(--transition-base);
+  --transition-slow: 320ms ease;
+  --sidebar-width: var(--layout-sidebar-width);
+  --sidebar-width-collapsed: var(--layout-sidebar-collapsed);
+  --sidebar-collapsed: var(--layout-sidebar-collapsed);
+  --sidebar-bg: linear-gradient(180deg, var(--color-primary) 0%, var(--color-secondary) 100%);
+  --sidebar-text: #ffffff;
+  --sidebar-text-muted: rgba(255, 255, 255, 0.75);
+  --sidebar-hover-bg: rgba(255, 255, 255, 0.1);
+  --sidebar-active-bg: rgba(255, 255, 255, 0.15);
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-icon-color: rgba(255, 255, 255, 0.85);
+  --space-xs: var(--space-1);
+  --space-sm: var(--space-2);
+  --space-md: var(--space-4);
+  --space-lg: var(--space-5);
+  --space-xl: var(--space-6);
+  --space-2xl: var(--space-8);
+  --shadow-xl: 0 18px 36px rgba(11, 57, 84, 0.16);
+  --bp-sm: 576px;
+  --bp-md: 768px;
+  --bp-lg: 992px;
+  --bp-xl: 1200px;
+  --bp-2xl: 1400px;
+
+  /* Compatibilidad con clases/utilidades aún presentes en las vistas. */
+  --cita-programada: var(--color-appointment-scheduled);
+  --cita-confirmada: var(--color-appointment-confirmed);
+  --cita-completada: var(--color-appointment-completed);
+  --cita-cancelada: var(--color-appointment-cancelled);
+  --cita-pendiente: var(--color-appointment-pending);
+  --status-programada: var(--color-appointment-scheduled);
+  --status-confirmada: var(--color-appointment-pending);
+  --status-completada: var(--color-appointment-completed);
+  --status-cancelada: var(--color-appointment-cancelled);
+  --status-ausente: #9b59b6;
+  --status-pendiente: #95a5a6;
+  --appointment-color: var(--color-schedule-appointment);
+  --appointment-dark: var(--color-schedule-appointment-text);
+  --available-color: var(--color-schedule-available);
+  --available-dark: var(--color-schedule-available-text);
+  --unavailable-color: var(--color-schedule-unavailable);
+  --unavailable-dark: var(--color-schedule-unavailable-text);
+  --break-color: var(--color-schedule-break);
+  --break-dark: var(--color-schedule-break-text);
+  --gender-female: var(--color-gender-female);
+  --gender-male: var(--color-gender-male);
+  --gender-unspecified: var(--color-gender-unspecified);
+  --chart-primary: var(--color-primary);
+  --chart-secondary: var(--color-secondary);
+  --chart-success: var(--color-success);
+  --chart-danger: var(--color-danger);
+  --chart-info: var(--color-info);
+  --chart-warning: var(--color-warning);
+  --chart-accent: var(--color-accent);
+  --bs-gutter-x: 1rem;
+  --bs-gutter-y: 1rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+a {
+  color: var(--color-primary-strong);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+::selection {
+  color: #ffffff;
+  background: var(--color-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+}

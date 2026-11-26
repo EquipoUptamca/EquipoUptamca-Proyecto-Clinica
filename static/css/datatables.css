@@ -1,0 +1,363 @@
+/* ═══════════════════════════════════════════════════════════════
+   datatables.css — Alineación definitiva de DataTables (global)
+   Cargado DESPUÉS de app.css.
+   La clave: DataTables envuelve el texto en wrappers anidados:
+     .dt-header > .dt-length > label > select + texto
+     .dt-header > .dt-info   > .dataTables_info > texto
+   Hay que aplicar los estilos al HIJO REAL, no solo al wrapper.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── 1. Compactar tablas ─── */
+table.dataTable th,
+table.dataTable td,
+.table th,
+.table td {
+    padding: 0.5rem 0.4rem;
+    font-size: 0.9rem;
+    vertical-align: middle;
+}
+
+table.dataTable .text-truncate {
+    max-width: 160px;
+}
+
+table.dataTable .btn-sm {
+    padding: 0.2rem 0.4rem;
+    font-size: 0.8rem;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   2. BARRA SUPERIOR — ALINEACIÓN CON TABLE-CELL
+   Aplicamos estilos a TODOS los niveles: wrapper y contenido real.
+   Así cubrimos cualquier estructura que DataTables genere.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Contenedor padre: tabla de 2 celdas */
+div[id$="_wrapper"] .dt-header {
+    display: table;
+    width: 100%;
+    margin-bottom: 1rem;
+    table-layout: auto;
+}
+
+/* Ambas celdas: mismo tratamiento vertical */
+div[id$="_wrapper"] .dt-length,
+div[id$="_wrapper"] .dt-info {
+    display: table-cell;
+    vertical-align: middle;
+    margin: 0;
+    padding: 0;
+}
+
+div[id$="_wrapper"] .dt-length {
+    text-align: left;
+    white-space: nowrap;
+    width: 1%;
+}
+
+div[id$="_wrapper"] .dt-info {
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* Label dentro de .dt-length */
+div[id$="_wrapper"] .dt-length label,
+div[id$="_wrapper"] .dt-length > label {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    font-weight: normal;
+    font-size: 1rem;
+    line-height: 34px;
+    height: 34px;
+    gap: 0.4rem;
+}
+
+/* Texto interno de .dt-info: el HIJO REAL que tiene el padding residual */
+div[id$="_wrapper"] .dt-info .dataTables_info,
+div[id$="_wrapper"] .dataTables_info {
+    display: inline-block;
+    padding: 0;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 34px;
+    height: 34px;
+    text-align: right;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+/* Select compacto */
+div[id$="_wrapper"] .dt-length select,
+div[id$="_wrapper"] .dt-length .dataTables_length select {
+    min-height: 34px;
+    height: 34px;
+    margin: 0;
+    padding: 0.25rem 2rem 0.25rem 0.5rem;
+    font-size: 0.9rem;
+    line-height: 1;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: #fff;
+    flex-shrink: 0;
+    vertical-align: middle;
+    display: inline-block;
+}
+
+div[id$="_wrapper"] .dt-length select:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(26, 147, 111, 0.25);
+}
+
+/* ─── 3. Paginación centrada ─── */
+div[id$="_wrapper"] .dt-footer,
+div[id$="_wrapper"] .dataTables_paginate {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    float: none;
+    margin-top: 1rem;
+}
+
+/* ─── 4. La tarjeta se ajusta al contenido ─── */
+.card:has(.dataTables_wrapper) {
+    height: auto;
+    flex: none;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   5. RESPONSIVE — Móvil: apilar verticalmente
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 575.98px) {
+    div[id$="_wrapper"] .dt-header {
+        display: block;
+    }
+    div[id$="_wrapper"] .dt-length,
+    div[id$="_wrapper"] .dt-info {
+        display: block;
+        width: 100%;
+        text-align: left;
+        white-space: normal;
+        padding: 0.25rem 0;
+    }
+    div[id$="_wrapper"] .dt-info,
+    div[id$="_wrapper"] .dt-info .dataTables_info {
+        text-align: left;
+        line-height: 1.5;
+        height: auto;
+    }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   TABLAS PREMIUM — Coherencia con el calendario de Citas
+   Mismos colores que el grid del calendario:
+   - Header: #dee2e6 (--color-border)
+   - Bordes internos: #a6aaac
+   - Esquinas: border-radius 12px
+   Aplica a Pacientes, Médicos, y cualquier tabla DataTable.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* 1. Contenedor con esquinas redondeadas y overflow para que
+   las esquinas de las celdas no sobresalgan */
+.dataTables_wrapper {
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+
+/* 2. Tabla: bordes colapsados y definidos */
+table.dataTable {
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid #a6aaac;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+
+/* 3. Bordes internos de las celdas (#a6aaac, igual que el calendario) */
+table.dataTable thead th,
+table.dataTable tbody td {
+    border-color: #a6aaac;
+    border-style: solid;
+    border-width: 0 1px 1px 0;
+    padding: 0.55rem 0.75rem;
+}
+
+/* 4. Quitar el borde derecho de la última columna (lo pone el contenedor) */
+table.dataTable thead th:last-child,
+table.dataTable tbody td:last-child {
+    border-right: none;
+}
+
+/* 5. Quitar el borde inferior de la última fila (lo pone el contenedor) */
+table.dataTable tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* 6. Header con fondo #dee2e6 (--color-border, igual que el calendario) */
+table.dataTable thead tr th {
+    background-color: var(--color-border);  /* #dee2e6, sin !important */
+    color: var(--color-secondary);
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-transform: none;
+    border-bottom: 1px solid #a6aaac;
+    position: relative;
+}
+
+/* 7. Fila de filtro (segunda fila del thead si existe) */
+table.dataTable thead tr:first-child th {
+    border-top: none;
+}
+
+/* 8. Celdas del cuerpo: fondo blanco, texto oscuro */
+table.dataTable tbody td {
+    background-color: #ffffff;
+    color: var(--color-text);
+}
+
+/* 9. Hover de filas con el verde suave del sistema (mantener) */
+table.dataTable tbody tr:hover td {
+    background-color: #f4faf7;
+}
+
+/* 10. Iconos de ordenamiento en el header: color verde para que se vean */
+
+
+/* 11. Esquinas redondeadas en el header (esquina superior izquierda y derecha) */
+table.dataTable thead tr:first-child th:first-child {
+    border-top-left-radius: var(--radius-md);
+}
+table.dataTable thead tr:first-child th:last-child {
+    border-top-right-radius: var(--radius-md);
+}
+
+/* 12. Esquinas redondeadas en el footer (esquina inferior izquierda y derecha) */
+table.dataTable tbody tr:last-child td:first-child {
+    border-bottom-left-radius: var(--radius-md);
+}
+table.dataTable tbody tr:last-child td:last-child {
+    border-bottom-right-radius: var(--radius-md);
+}
+
+/* 13. Paginación: mantener estilo actual pero con más aire */
+div[id$="_wrapper"] .dataTables_paginate {
+    margin-top: 1rem;
+    padding-bottom: 0.25rem;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FLECHAS DE ORDENAMIENTO — Estados diferenciados por color
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Transición suave entre estados */
+table.dataTable thead th.sorting::before,
+table.dataTable thead th.sorting::after,
+table.dataTable thead th.sorting_asc::before,
+table.dataTable thead th.sorting_asc::after,
+table.dataTable thead th.sorting_desc::before,
+table.dataTable thead th.sorting_desc::after {
+    transition: color 0.15s ease, opacity 0.15s ease, font-size 0.15s ease;
+}
+
+/* UNSORTED — ambas grises tenues */
+table.dataTable thead th.sorting::before,
+table.dataTable thead th.sorting::after {
+    color: var(--color-text-muted);
+    opacity: 0.55;
+    font-size: 0.75rem;
+}
+
+/* Hover en unsorted — se aclaran */
+table.dataTable thead th.sorting:hover::before,
+table.dataTable thead th.sorting:hover::after {
+    color: var(--color-secondary);
+    opacity: 0.9;
+}
+
+/* ASC — arriba destacada, abajo atenuada */
+table.dataTable thead th.sorting_asc::before {
+    color: var(--color-primary-strong);
+    opacity: 1;
+    font-size: 0.85rem;
+}
+table.dataTable thead th.sorting_asc::after {
+    color: var(--color-text-muted);
+    opacity: 0.4;
+}
+
+/* DESC — abajo destacada, arriba atenuada */
+table.dataTable thead th.sorting_desc::before {
+    color: var(--color-text-muted);
+    opacity: 0.4;
+}
+table.dataTable thead th.sorting_desc::after {
+    color: var(--color-primary-strong);
+    opacity: 1;
+    font-size: 0.85rem;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FLECHAS DE ORDENAMIENTO — FontAwesome (más limpias que Unicode)
+   Mismo lenguaje visual que el resto del sistema (FA6).
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ::before = up arrow (fa-sort-up) */
+table.dataTable thead tr th.sorting::before,
+table.dataTable thead tr th.sorting_asc::before,
+table.dataTable thead tr th.sorting_desc::before {
+    content: "\f0de";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    font-size: 0.8rem;
+    right: 1.1em;
+    transition: color 0.15s ease, opacity 0.15s ease;
+}
+
+/* ::after = down arrow (fa-sort-down) */
+table.dataTable thead tr th.sorting::after,
+table.dataTable thead tr th.sorting_asc::after,
+table.dataTable thead tr th.sorting_desc::after {
+    content: "\f0dd";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    font-size: 0.8rem;
+    right: 0.5em;
+    transition: color 0.15s ease, opacity 0.15s ease;
+}
+
+/* UNSORTED — ambas grises medio */
+table.dataTable thead tr th.sorting::before,
+table.dataTable thead tr th.sorting::after {
+    color: var(--color-text-muted);
+    opacity: 0.55;
+}
+
+/* Hover en unsorted — aclaran para invitar al click */
+table.dataTable thead tr th.sorting:hover::before,
+table.dataTable thead tr th.sorting:hover::after {
+    color: var(--color-secondary);
+    opacity: 0.9;
+}
+
+/* ASC — arriba verde brillante, abajo tenue */
+table.dataTable thead tr th.sorting_asc::before {
+    color: var(--color-primary-strong);
+    opacity: 1;
+}
+table.dataTable thead tr th.sorting_asc::after {
+    color: var(--color-text-muted);
+    opacity: 0.2;
+}
+
+/* DESC — arriba tenue, abajo verde brillante */
+table.dataTable thead tr th.sorting_desc::before {
+    color: var(--color-text-muted);
+    opacity: 0.2;
+}
+table.dataTable thead tr th.sorting_desc::after {
+    color: var(--color-primary-strong);
+    opacity: 1;
+}

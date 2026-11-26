@@ -1,0 +1,66 @@
+/* ═══════════════════════════════════════════════════════════════
+   reception_dashboard.css — Solo contiene las reglas de GRID
+   (2x2 en tablet, alineación de alturas). Los estilos visuales
+   de las tarjetas viven en app.css (global).
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Grid responsive 2x2 en tablet */
+@media (min-width: 576px) and (max-width: 768px) {
+    #stats-container > [class*="col-"] { grid-column: span 3; }
+}
+@media (min-width: 769px) and (max-width: 1024px) {
+    #stats-container > [class*="col-"] { grid-column: span 6; }
+}
+
+/* Todas las tarjetas con altura uniforme */
+#stats-container {
+    align-items: stretch;
+}
+#stats-container > [class*="col-"] {
+    display: flex;
+}
+#stats-container .stat-card {
+    width: 100%;
+}
+
+/* Accesos rápidos */
+.quick-access-row {
+    --bs-gutter-x: 0.75rem;
+    --bs-gutter-y: 0.75rem;
+}
+.quick-access-row > [class*="col-"] {
+    display: flex;
+}
+.quick-access-row a.btn {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    width: 100%;
+    height: 100%;
+    min-height: 5.5rem;
+    padding: 0.75rem 0.5rem;
+    border-width: 2px;
+    border-radius: var(--radius-md);
+    transition: transform 0.2s ease, background-color 0.2s ease;
+    line-height: 1.2;
+}
+.quick-access-row a.btn:hover {
+    transform: translateY(-2px);
+}
+.quick-access-row a.btn i {
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+}
+.quick-access-row a.btn h6 {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+@media (max-width: 480px) {
+    .quick-access-row a.btn { min-height: 4.5rem; }
+    .quick-access-row a.btn h6 { font-size: 0.75rem; }
+}

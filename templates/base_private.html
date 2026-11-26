@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block extra_head %}
+    <script src="{{ url_for('static', filename='js/utils.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/chatbot.css') }}">
+    {% block page_css %}{% endblock %}
+{% endblock %}
+
+{% block body %}
+    <!-- Botón Hamburguesa (Solo visible en móvil por CSS) -->
+    <button type="button" class="c-mobile-menu" id="mobileMenuBtn" aria-label="Abrir menú">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <div class="d-flex l-app-shell">
+        {% include 'partials/_sidebar.html' %}
+
+        <div class="main-content l-main flex-grow-1 fade-in" id="mainContent">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    {% include 'partials/_chatbot_widget.html' %}
+    {% include 'partials/_live_chat_modal.html' %}
+{% endblock %}
+
+{% block extra_scripts %}
+    <script src="{{ url_for('static', filename='js/live_chat.js') }}"></script>
+    <script>
+        window.CHATBOT_ROLE = "{{ session.get('tipo_usuario', 'admin') }}";
+    </script>
+    <script src="{{ url_for('static', filename='js/chatbot_core.js') }}"></script>
+    
+    <script>
+        // Cleanup defensivo: elimina backdrops huérfanos que dejan la pantalla oscura.
+        window.cleanupOrphanModals = function() {
+            document.querySelectorAll('.modal-backdrop').forEach(function(el) { el.remove(); });
+            document.body.classList.remove('modal-open');
+            document.body.style.overflow = '';
+            document.body.style.paddingRight = '';
+            document.querySelectorAll('.modal.show').forEach(function(el) { el.classList.remove('show'); });
+        };
+        window.cleanupOrphanModals();
+
+        // ─── SIDEBAR AUTO-SCROLL ───
+        // Oculta la scrollbar del sidebar cuando el contenido cabe completo.
+        // Si el contenido no cabe (ej: admin con más items), la scrollbar
+        // aparece automáticamente sin romper el layout.
+        function updateSidebarScroll() {
+            const nav = document.querySelector('.c-sidebar__nav');
+            if (!nav) return;
+            // Tolerancia de 1px para redondeos de subpíxeles
+            if (nav.scrollHeight <= nav.clientHeight + 1) {
+                nav.classList.add('no-scroll');
+            } else {
+                nav.classList.remove('no-scroll');
+            }
+        }
+
+        // Ejecutar al cargar la página
+        document.addEventListener('DOMContentLoaded', updateSidebarScroll);
+        // Re-ejecutar al cambiar el tamaño de la ventana (por zoom o responsive)
+        window.addEventListener('resize', updateSidebarScroll);
+        // Re-ejecutar cuando se abre/cierra el sidebar en móvil
+        document.addEventListener('click', function(e) {
+            if (e.target.closest('#mobileMenuBtn') || e.target.closest('#sidebar')) {
+                setTimeout(updateSidebarScroll, 300);
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const sidebar = document.getElementById('sidebar');
+            const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+
+            if (mobileMenuBtn && sidebar) {
+                // Abrir/Cerrar menú al hacer clic en las 3 rayitas
+                mobileMenuBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    sidebar.classList.toggle('mobile-open');
+                    document.body.classList.toggle('sidebar-mobile-open');
+                });
+
+                // Cerrar el menú si se hace clic fuera de él (en el fondo oscuro)
+                document.addEventListener('click', function(event) {
+                    if (window.innerWidth <= 768 &&
+                        sidebar.classList.contains('mobile-open') &&
+                        !sidebar.contains(event.target) &&
+                        !mobileMenuBtn.contains(event.target)) {
+                        sidebar.classList.remove('mobile-open');
+                        document.body.classList.remove('sidebar-mobile-open');
+                    }
+                });
+            }
+        });
+    </script>
+    
+    {% block page_scripts %}{% endblock %}
+{% endblock %}

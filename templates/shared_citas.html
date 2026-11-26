@@ -1,0 +1,242 @@
+{% extends 'base_private.html' %}
+
+{% block title %}Citas | MedAsistencia{% endblock %}
+
+{% block page_css %}
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" />
+    <link href='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css' rel='stylesheet' />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+{% endblock %}
+
+{% block content %}
+    <div class="header-bar">
+        <h1 class="h2"><i class="fas fa-calendar-check me-2 text-primary-green"></i> Gestión de Citas</h1>
+        <div class="btn-toolbar mb-2 mb-md-0">
+            <button type="button" class="btn btn-primary me-2" data-bs-toggle="modal" data-bs-target="#citaModal">
+                <i class="fas fa-plus me-1"></i> Nueva Cita
+            </button>
+            <button class="btn btn-outline-primary me-2" id="viewTodayBtn" type="button" title="Ir al día de hoy en el calendario">
+                <i class="fas fa-calendar-day me-1"></i> Ver Hoy
+            </button>
+            <button class="btn btn-outline-secondary" id="refreshTableBtn" title="Recargar calendario"><i class="fas fa-sync-alt"></i></button>
+        </div>
+    </div>
+
+    <div id="alertContainer" style="position: fixed; top: 20px; right: 20px; z-index: 1100; width: 350px;"></div>
+
+    <!-- Tarjetas de estadísticas (Diseño premium global) -->
+    <div class="row g-4 mb-4" id="stats-container">
+        <div class="col-12 col-lg-4">
+            <div class="card stat-card bg-warning">
+                <div class="card-body">
+                    <div>
+                        <h6 class="card-title">Citas Pendientes</h6>
+                        <h2 id="countPending">0</h2>
+                    </div>
+                    <i class="fas fa-clock fa-3x"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-4">
+            <div class="card stat-card bg-info">
+                <div class="card-body">
+                    <div>
+                        <h6 class="card-title">Citas para Hoy</h6>
+                        <h2 id="countToday">0</h2>
+                    </div>
+                    <i class="fas fa-calendar-day fa-3x"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-4">
+            <div class="card stat-card bg-success">
+                <div class="card-body">
+                    <div>
+                        <h6 class="card-title">Citas Completadas</h6>
+                        <h2 id="countCompleted">0</h2>
+                    </div>
+                    <i class="fas fa-check-circle fa-3x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros compactos -->
+    <!-- Filtros compactos: grid de 3 columnas exactas -->
+    <div class="card filter-card mb-4 shadow-sm border-0">
+        <div class="card-body py-3 px-3">
+            <div class="filter-grid">
+                <div>
+                    <label for="filterMedico" class="form-label small fw-bold mb-1"><i class="fas fa-user-md me-1"></i>Filtrar por Médico</label>
+                    <select class="form-select" id="filterMedico"></select>
+                </div>
+                <div>
+                    <label for="filterPaciente" class="form-label small fw-bold mb-1"><i class="fas fa-user-injured me-1"></i>Filtrar por Paciente</label>
+                    <select class="form-select" id="filterPaciente"></select>
+                </div>
+                <div>
+                    <label class="form-label small fw-bold mb-1 invisible" aria-hidden="true">&nbsp;</label>
+                    <button class="btn btn-outline-secondary w-100" id="clearFiltersBtn" type="button">
+                        <i class="fas fa-times me-1"></i> Limpiar filtros
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card fade-in">
+        <div class="card-body"><div id="calendar"></div></div>
+    </div>
+
+    <!-- Modal Nueva Cita -->
+    <div class="modal fade" id="citaModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="citaModalLabel"><i class="fas fa-calendar-plus me-2"></i> Nueva Cita Médica</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="citaForm" novalidate>
+                        <input type="hidden" id="id_cita_edit">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="id_medico" class="form-label">Médico <span class="text-danger">*</span></label>
+                                <select class="form-select" id="id_medico" name="id_medico" required></select>
+                                <div class="invalid-feedback">Seleccione un médico.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="id_paciente" class="form-label">Paciente <span class="text-danger">*</span></label>
+                                <select class="form-select" id="id_paciente" name="id_paciente" required></select>
+                                <div class="invalid-feedback">Seleccione un paciente.</div>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="fecha_cita" class="form-label">Fecha de la cita <span class="text-danger">*</span></label>
+                                <div class="date-input-wrapper" style="width: 100%;">
+                                    <input type="text" class="date-picker-input datepicker" id="fecha_cita" name="fecha_cita" required placeholder="Selecciona una fecha">
+                                    <i class="fas fa-calendar-alt date-picker-icon"></i>
+                                </div>
+                                <div class="invalid-feedback">Seleccione una fecha.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Horario disponible <span class="text-danger">*</span></label>
+                                <div id="timeSlotsContainer" class="time-slots">
+                                    <div class="alert alert-info small">Seleccione un médico y una fecha para ver los horarios.</div>
+                                </div>
+                                <div class="invalid-feedback d-block" id="timeSlotError"></div>
+                                <input type="hidden" id="hora_cita" name="hora_cita" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="motivo_consulta" class="form-label">Motivo de la consulta <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="motivo_consulta" name="motivo_consulta" rows="3" required></textarea>
+                            <div class="invalid-feedback">Ingrese el motivo de la consulta.</div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><i class="fas fa-times me-1"></i> Cancelar</button>
+                    <button type="submit" form="citaForm" class="btn btn-primary" id="submitBtn" disabled>
+                        <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                        <span id="saveText"><i class="fas fa-save me-1"></i> Programar Cita</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modales: Confirm, View, Agenda, EditCita -->
+    <!-- (Añadir aquí los modales de confirmModal, viewCitaModal, agendaModal y editCitaModal de tu archivo original) -->
+{% endblock %}
+
+{% block page_scripts %}
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js'></script>
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/locales/es.js'></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+            <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    
+    {% if session.get('tipo_usuario') == 'recepcion' %}
+        <script src="{{ url_for('static', filename='js/reception_citas.js') }}"></script>
+    {% else %}
+        <script src="{{ url_for('static', filename='js/admin_citas.js') }}"></script>
+    {% endif %}
+    
+    <script>
+        // Botón "Ver Hoy": va a la vista de día con la fecha de hoy
+        document.addEventListener('DOMContentLoaded', function() {
+            const btn = document.getElementById('viewTodayBtn');
+            if (!btn) return;
+            btn.addEventListener('click', function() {
+                if (window.medCalendar && typeof window.medCalendar.gotoDate === 'function') {
+                    const today = new Date();
+                    window.medCalendar.changeView('timeGridDay', today);
+                    window.medCalendar.gotoDate(today);
+                } else {
+                    console.warn('Calendario no disponible todavía');
+                }
+            });
+        });
+    </script>
+
+    
+    <!-- Modal: Ver detalle de cita -->
+    <div class="modal fade" id="viewCitaModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-info-circle me-2"></i>Detalles de la Cita</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body" id="viewCitaContent">
+                    <div class="text-center py-5"><div class="spinner-border text-info" role="status"></div></div>
+                </div>
+                <div class="modal-footer" id="viewCitaFooter">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Agenda del día -->
+    <div class="modal fade" id="agendaModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-calendar-day me-2"></i>Agenda del Día</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body" id="agendaContent"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-primary" id="printAgendaBtn"><i class="fas fa-print me-1"></i>Imprimir</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<!-- Modal: Citas del día (se abre al hacer click en el badge del calendario) -->
+    <div class="modal fade" id="citasDiaModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="citasDiaModalTitle">
+                        <i class="fas fa-calendar-day me-2"></i>Citas del día
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body" id="citasDiaModalBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>Cerrar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}

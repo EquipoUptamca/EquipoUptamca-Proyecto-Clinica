@@ -1,0 +1,78 @@
+{% extends 'base_public.html' %}
+{% block title %}Privacidad | MedAsistencia{% endblock %}
+{% block meta_extra %}
+    <meta name="description" content="Política de Privacidad de MedAsistencia - Centro Médico Docente El Paso" />
+    <meta name="keywords" content="política de privacidad, protección de datos, confidencialidad médica">
+    <meta name="author" content="Centro Médico Docente El Paso">
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/public_index.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/public_content.css') }}">
+{% endblock %}
+
+{% block body %}
+  {% include 'partials/_public_header.html' %}
+  
+  <main class="container" style="padding: 4rem 0; min-height: 70vh;">
+    <section class="privacy-content">
+      <h1 class="section-title" style="margin-bottom: 2rem; animation: fadeInUp 0.8s ease-out;">Política de Privacidad</h1>
+      
+      <div class="content-card">
+        <h2>1. Recopilación de Información</h2>
+        <p>En MedAsistencia, recopilamos información personal necesaria para la gestión médica, incluyendo:</p>
+        <ul>
+          <li>Datos de identificación personal</li>
+          <li>Historial médico y clínico</li>
+          <li>Información de contacto</li>
+          <li>Datos de seguros médicos</li>
+          <li>Información demográfica básica</li>
+        </ul>
+      </div>
+
+      <div class="content-card">
+        <h2>2. Uso de la Información</h2>
+        <p>La información recopilada se utiliza exclusivamente para:</p>
+        <ul>
+          <li>Gestión de citas médicas</li>
+          <li>Mantenimiento de historiales clínicos</li>
+          <li>Comunicación con pacientes</li>
+          <li>Mejora de servicios médicos</li>
+          <li>Análisis estadísticos anónimos</li>
+        </ul>
+      </div>
+
+      <div class="content-card">
+        <h2>3. Confidencialidad y Seguridad</h2>
+        <p>Implementamos medidas de seguridad avanzadas para proteger la información personal y médica de nuestros pacientes, cumpliendo con las normativas de protección de datos y confidencialidad médica.</p>
+        <p style="margin-top: 1rem; padding: 1rem; background: var(--bg-color); border-radius: 8px;">
+          <strong>Medidas de seguridad:</strong> Control de acceso por roles, almacenamiento seguro de credenciales y registro de actividad.
+        </p>
+      </div>
+
+      <div class="content-card">
+        <h2>4. Derechos del Paciente</h2>
+        <p>Los pacientes tienen derecho a:</p>
+        <ul>
+          <li>Acceder a su información médica</li>
+          <li>Solicitar correcciones</li>
+          <li>Limitar el uso de sus datos</li>
+          <li>Revocar consentimientos</li>
+          <li>Solicitar eliminación de datos</li>
+        </ul>
+      </div>
+
+      <div class="content-card">
+        <h2>5. Contacto</h2>
+        <p>Para consultas sobre privacidad, contacte a nuestro oficial de protección de datos:</p>
+        <div style="background: var(--bg-color); padding: 1.5rem; border-radius: 8px; margin-top: 1rem;">
+          <p><strong>Email:</strong> privacidad@medasistencia.com</p>
+          <p><strong>Teléfono:</strong> +58 424-263-7306</p>
+          <p><strong>Horario de atención:</strong> Lunes a Viernes 8:00 - 18:00</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  
+  {% include 'partials/_public_footer.html' %}
+  {% endblock %}

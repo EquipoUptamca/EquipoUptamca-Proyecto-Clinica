@@ -1,0 +1,70 @@
+{% extends 'base_private.html' %}
+
+{% block title %}Nueva_cita | MedAsistencia{% endblock %}
+
+{% block content %}
+
+<div class="form-container">
+<div class="card">
+<div class="card-header d-flex justify-content-between align-items-center">
+<h4 class="mb-0"><i class="fas fa-calendar-plus me-2"></i> Nueva Cita Médica</h4>
+<a class="btn btn-sm btn-light" href="/consultas_pacientes">
+<i class="fas fa-arrow-left me-1"></i> Volver
+                    </a>
+</div>
+<div class="card-body">
+<form id="citaForm">
+<div id="formMessages"></div>
+<div class="row mb-3">
+<div class="col-md-6">
+<label class="form-label required-field" for="id_medico">Médico</label>
+<select class="form-select" id="id_medico" name="id_medico" required="">
+<option value="">Seleccionar médico...</option>
+<!-- Opciones se cargarán dinámicamente -->
+</select>
+</div>
+<div class="col-md-6">
+<label class="form-label required-field" for="id_paciente">Paciente</label>
+<select class="form-select" id="id_paciente" name="id_paciente" required="">
+<option value="">Seleccionar paciente...</option>
+<!-- Opciones se cargarán dinámicamente -->
+</select>
+</div>
+</div>
+<div class="row mb-3">
+<div class="col-md-6">
+<label class="form-label required-field" for="fecha_cita">Fecha de la cita</label>
+<input class="form-control datepicker" id="fecha_cita" name="fecha_cita" required="" type="text"/>
+<div class="error-message" id="fechaError"></div>
+</div>
+<div class="col-md-6">
+<label class="form-label required-field">Horario disponible</label>
+<div class="time-slots" id="timeSlotsContainer">
+<div class="info-message">Seleccione un médico y una fecha para ver los horarios disponibles</div>
+</div>
+<div class="error-message" id="timeSlotError"></div>
+<input id="hora_cita" name="hora_cita" required="" type="hidden"/>
+</div>
+</div>
+<div class="mb-3">
+<label class="form-label required-field" for="motivo_consulta">Motivo de la consulta</label>
+<textarea class="form-control" id="motivo_consulta" name="motivo_consulta" required="" rows="3"></textarea>
+</div>
+<div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+<button class="btn btn-outline-secondary me-md-2" type="reset">
+<i class="fas fa-eraser me-1"></i> Limpiar
+                            </button>
+<button class="btn btn-primary" id="submitBtn" type="submit">
+<i class="fas fa-save me-1"></i> Programar Cita
+                            </button>
+</div>
+</form>
+</div>
+</div>
+</div>
+
+{% endblock %}
+
+{% block page_scripts %}
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script><script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/es.js"></script><script src="{{ url_for('static', filename='js/shared_nueva_cita.js') }}"></script>
+{% endblock %}

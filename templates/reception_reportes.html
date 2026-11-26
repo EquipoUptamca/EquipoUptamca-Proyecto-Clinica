@@ -1,0 +1,253 @@
+{% extends 'base_private.html' %}
+
+{% block title %}Reportes_recepcion | MedAsistencia{% endblock %}
+
+{% block page_css %}
+    <link href="{{ url_for('static', filename='css/reception_reportes.css') }}" rel="stylesheet"/>
+{% endblock %}
+
+{% block content %}
+
+<div class="header-bar">
+<h1 class="h2"><i class="fas fa-chart-pie me-2 text-success"></i> Panel de Reportes</h1>
+</div>
+<div class="container-fluid py-4">
+<!-- Filtros Generales -->
+<div class="card mb-4">
+<div class="card-body">
+<h5 class="card-title">Filtros Generales</h5>
+<div class="row g-3 align-items-end">
+<div class="col-md-5">
+<label class="form-label" for="reportDateFrom">Desde</label>
+<input class="form-control" id="reportDateFrom" type="date"/>
+</div>
+<div class="col-md-5">
+<label class="form-label" for="reportDateTo">Hasta</label>
+<input class="form-control" id="reportDateTo" type="date"/>
+</div>
+<div class="col-md-2">
+<button class="btn btn-primary w-100" id="generateReportBtn">
+<i class="fas fa-sync-alt me-2"></i>Generar
+                                </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Pestañas de Reportes -->
+<ul class="nav nav-tabs" id="reportTabs" role="tablist">
+<li class="nav-item" role="presentation">
+<button class="nav-link active" data-bs-target="#activity-report" data-bs-toggle="tab" id="activity-tab" role="tab" type="button">Actividad de Citas</button>
+</li>
+<li class="nav-item" role="presentation">
+<button class="nav-link" data-bs-target="#new-patients-report" data-bs-toggle="tab" id="new-patients-tab" role="tab" type="button">Pacientes Nuevos</button>
+</li>
+<li class="nav-item" role="presentation">
+<button class="nav-link" data-bs-target="#compliance-report" data-bs-toggle="tab" id="compliance-tab" role="tab" type="button">Cumplimiento de Citas</button>
+</li>
+<li class="nav-item" role="presentation">
+<button class="nav-link" data-bs-target="#occupancy-report" data-bs-toggle="tab" id="occupancy-tab" role="tab" type="button">Ocupación de Horarios</button>
+</li>
+</ul>
+<div class="tab-content" id="reportTabsContent">
+<!-- Reporte de Actividad de Citas -->
+<div class="tab-pane fade show active" id="activity-report" role="tabpanel">
+<div class="card mt-3">
+<div class="card-header d-flex justify-content-between align-items-center">
+<h5 class="mb-0">Reporte de Actividad de Citas</h5>
+<div class="btn-group">
+<button class="btn btn-sm btn-outline-success export-excel" data-table="activityTable">Excel</button>
+<button class="btn btn-sm btn-outline-danger export-pdf" data-table="activityTable">PDF</button>
+</div>
+</div>
+<div class="card-body">
+<div class="row mb-4">
+<div class="col-md-7">
+<h6>Tendencia de Citas por Día</h6>
+<div class="chart-container">
+<canvas id="activityTimeSeriesChart"></canvas>
+</div>
+</div>
+<div class="col-md-5">
+<h6>Distribución por Estado</h6>
+<div class="chart-container">
+<canvas id="activityStatusChart"></canvas>
+</div>
+</div>
+</div>
+<div class="mt-4">
+<h6>Detalles de Citas</h6>
+<div class="table-responsive">
+<table class="table table-striped" id="activityTable" style="width:100%">
+<thead>
+<tr>
+<th>Fecha</th>
+<th>Hora</th>
+<th>Paciente</th>
+<th>Médico</th>
+<th>Especialidad</th>
+<th>Estado</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Reporte de Pacientes Nuevos -->
+<div class="tab-pane fade" id="new-patients-report" role="tabpanel">
+<div class="card mt-3">
+<div class="card-header d-flex justify-content-between align-items-center">
+<h5 class="mb-0">Reporte de Pacientes Nuevos</h5>
+<div class="btn-group">
+<button class="btn btn-sm btn-outline-success export-excel" data-table="newPatientsTable">Excel</button>
+<button class="btn btn-sm btn-outline-danger export-pdf" data-table="newPatientsTable">PDF</button>
+</div>
+</div>
+<div class="card-body">
+<div class="row mb-4">
+<div class="col-lg-7">
+<h6>Registro de Nuevos Pacientes por Día</h6>
+<div class="chart-container">
+<canvas id="newPatientsTrendChart"></canvas>
+</div>
+</div>
+<div class="col-lg-5">
+<h6>Distribución por Género</h6>
+<div class="chart-container">
+<canvas id="newPatientsGenderChart"></canvas>
+</div>
+</div>
+</div>
+<div class="mt-4">
+<h6>Detalles de Pacientes Registrados</h6>
+<div class="table-responsive">
+<table class="table table-striped" id="newPatientsTable" style="width:100%">
+<thead>
+<tr>
+<th>Nombre Completo</th>
+<th>Cédula</th>
+<th>Teléfono</th>
+<th>Email</th>
+<th>Fecha de Registro</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Reporte de Cumplimiento de Citas -->
+<div class="tab-pane fade" id="compliance-report" role="tabpanel">
+<div class="card mt-3">
+<div class="card-header d-flex justify-content-between align-items-center">
+<h5 class="mb-0">Reporte de Cumplimiento de Citas</h5>
+<div class="btn-group">
+<button class="btn btn-sm btn-outline-success export-excel" data-table="complianceTable">Excel</button>
+<button class="btn btn-sm btn-outline-danger export-pdf" data-table="complianceTable">PDF</button>
+</div>
+</div>
+<div class="card-body">
+<div class="row align-items-center mb-4">
+<div class="col-md-4">
+<h6>Distribución de Estados de Citas</h6>
+<div class="chart-container" style="height: 280px;">
+<canvas id="complianceChart"></canvas>
+</div>
+</div>
+<div class="col-md-8">
+<h6>Resumen de Cumplimiento</h6>
+<div class="row text-center" id="complianceSummary">
+<!-- Se llenará dinámicamente con mejor diseño -->
+</div>
+</div>
+</div>
+<div class="mt-4">
+<h6>Detalles de Citas</h6>
+<div class="table-responsive">
+<table class="table table-striped" id="complianceTable" style="width:100%">
+<thead>
+<tr>
+<th>Fecha</th>
+<th>Paciente</th>
+<th>Médico</th>
+<th>Estado Final</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Reporte de Ocupación de Horarios -->
+<div class="tab-pane fade" id="occupancy-report" role="tabpanel">
+<div class="card mt-3">
+<div class="card-header d-flex justify-content-between align-items-center">
+<h5 class="mb-0">Reporte de Ocupación de Horarios</h5>
+<div class="btn-group">
+<button class="btn btn-sm btn-outline-success export-excel" data-table="doctorRankingTable">Excel (Ranking)</button>
+<button class="btn btn-sm btn-outline-danger export-pdf" data-table="doctorRankingTable">PDF (Ranking)</button>
+</div>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-lg-7">
+<h6>Mapa de Calor de Horarios Más Solicitados</h6>
+<p class="text-muted small">Muestra la cantidad de citas por día y hora. Los colores más oscuros indican mayor ocupación.</p>
+<div class="table-responsive">
+<table class="table table-bordered text-center heatmap-table">
+<thead>
+<tr>
+<th>Hora</th>
+<th>Lun</th><th>Mar</th><th>Mié</th><th>Jue</th><th>Vie</th><th>Sáb</th><th>Dom</th>
+</tr>
+</thead>
+<tbody id="heatmap-body">
+<!-- El contenido se generará dinámicamente -->
+</tbody>
+</table>
+</div>
+</div>
+<div class="col-lg-5 mt-4 mt-lg-0">
+<h6>Ranking de Médicos con Mayor Carga</h6>
+<p class="text-muted small">Top 10 de médicos con más citas en el período seleccionado.</p>
+<div class="chart-container" style="height: 400px;">
+<canvas id="doctorRankingChart"></canvas>
+</div>
+<!-- Tabla oculta para exportación de datos del ranking -->
+<div class="d-none">
+<table class="table" id="doctorRankingTable">
+<thead>
+<tr>
+<th>Médico</th>
+<th>Total de Citas</th>
+</tr>
+</thead>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+{% endblock %}
+
+{% block page_scripts %}
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.3.6/js/dataTables.buttons.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.3.6/js/buttons.html5.min.js"></script>
+    <script src="{{ url_for('static', filename='js/reception_reportes.js') }}"></script>
+{% endblock %}

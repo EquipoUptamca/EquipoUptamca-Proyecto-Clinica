@@ -1,0 +1,126 @@
+{% extends 'base_private.html' %}
+
+{% block title %}Dashboard Médico | MedAsistencia{% endblock %}
+
+{% block page_css %}
+{% endblock %}
+
+{% block content %}
+    <div class="header-bar">
+        <h1 class="h2">
+            <i class="fas fa-tachometer-alt me-2 text-success"></i> Dashboard Médico
+        </h1>
+        <div class="d-flex align-items-center">
+            <button class="btn btn-info text-white ms-auto" id="openAsistenciaBtn">
+                <i class="fas fa-user-clock me-2"></i>Registrar Asistencia
+            </button>
+            <span class="badge bg-light text-dark me-3"><i class="fas fa-clock me-1"></i> <span id="currentDateTime"></span></span>
+        </div>
+    </div>
+
+    <div class="row g-4 mt-2">
+        <div class="col-md-4">
+            <div class="card stat-card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div><h6 class="card-title">Citas de Hoy</h6><h2 id="today-appointments" class="mb-0">0</h2></div>
+                        <i class="fas fa-calendar-day fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card bg-warning text-dark">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div><h6 class="card-title">Citas Pendientes</h6><h2 id="pending-appointments" class="mb-0">0</h2></div>
+                        <i class="fas fa-clock fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div><h6 class="card-title">Completadas (Semana)</h6><h2 id="weekly-completed" class="mb-0">0</h2></div>
+                        <i class="fas fa-check-circle fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card table-card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-calendar-check me-2"></i>Mis Citas</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr><th>Fecha/Hora</th><th>Paciente</th><th>Motivo</th><th>Estado</th><th>Acciones</th></tr>
+                            </thead>
+                            <tbody id="upcoming-appointments-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card table-card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-calendar-week me-2"></i>Mi Horario Semanal</h5>
+                </div>
+                <div class="card-body" id="my-weekly-schedule-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Detalle de Cita -->
+    <div class="modal fade" id="viewCitaModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-info-circle me-2"></i>Detalles de la Cita</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body" id="viewCitaContent">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-info" role="status"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Registro de Asistencia -->
+    <div class="modal fade" id="asistenciaModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-user-clock me-2"></i>Registro de Asistencia</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body" id="asistenciaModalBody">
+                    <p class="text-muted">Verificando estado de asistencia...</p>
+                </div>
+                <div class="modal-footer" id="asistenciaModalFooter">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block page_scripts %}
+    <script src="{{ url_for('static', filename='js/doctor_dashboard.js') }}"></script>
+{% endblock %}

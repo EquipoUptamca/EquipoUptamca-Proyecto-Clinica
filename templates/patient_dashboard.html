@@ -1,0 +1,84 @@
+{% extends 'base_private.html' %}
+
+{% block title %}Dashboard | MedAsistencia{% endblock %}
+
+{% block page_css %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/patient_dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+    <div class="header-bar">
+        <h1 class="h2" id="welcome-message"><i class="fas fa-hand-holding-heart me-2 text-success"></i> ¡Bienvenido/a!</h1>
+        <div class="d-flex align-items-center">
+            <span class="badge bg-light text-dark me-3">
+                <i class="fas fa-clock me-1"></i> <span id="currentDateTime"></span>
+            </span>
+        </div>
+    </div>
+
+    <div class="container-fluid py-4">
+        <div class="row g-4">
+            <!-- Próximas Citas -->
+            <div class="col-lg-8">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-calendar-alt me-2"></i> Mis Próximas Citas</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="upcoming-appointments-list">
+                            <div class="text-center py-5">
+                                <div class="spinner-border text-success" role="status">
+                                    <span class="visually-hidden">Cargando...</span>
+                                </div>
+                                <p class="text-muted mt-2">Cargando tus próximas citas...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mi Perfil -->
+            <div class="col-lg-4">
+                <div class="card h-100 profile-card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-user-circle me-2"></i> Mi Perfil</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="profile-info">
+                            <div class="text-center py-4">
+                                <div class="spinner-border text-success" role="status"></div>
+                            </div>
+                        </div>
+                        <div class="d-grid mt-3">
+                            <a href="{{ url_for('views.mi_perfil') }}" class="btn btn-outline-success"><i class="fas fa-edit me-2"></i> Editar Perfil</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block page_scripts %}
+    <script src="{{ url_for('static', filename='js/patient_dashboard.js') }}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            function updateDateTime() {
+                const now = new Date();
+                const options = { 
+                    weekday: 'long', 
+                    day: 'numeric',
+                    month: 'long', 
+                    hour: '2-digit',
+                    minute: '2-digit'
+                };
+                const dateTimeElement = document.getElementById('currentDateTime');
+                if (dateTimeElement) {
+                    dateTimeElement.textContent = now.toLocaleDateString('es-ES', options);
+                }
+            }
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+        });
+    </script>
+{% endblock %}

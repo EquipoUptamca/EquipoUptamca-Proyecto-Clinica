@@ -1,0 +1,189 @@
+{% extends 'base_private.html' %}
+
+{% block title %}Médicos | MedAsistencia{% endblock %}
+
+{% block page_css %}
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.3.6/css/buttons.bootstrap5.min.css">
+    
+{% endblock %}
+
+{% block content %}
+    <div class="header-bar">
+        <h1 class="h2">
+            <i class="fas fa-user-md me-2 text-success"></i> Gestión de Médicos
+        </h1>
+        <div class="btn-toolbar mb-2 mb-md-0">
+            <button class="btn btn-sm btn-primary" id="nuevoMedicoBtn">
+                <i class="fas fa-plus me-1"></i> Nuevo Médico
+            </button>
+        </div>
+    </div>
+    
+    <!-- Filtros -->
+    <div class="card mb-4 fade-in">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-12 col-md-6 col-lg-4">
+                    <label for="filterEspecialidad" class="form-label">Especialidad</label>
+                    <select class="form-select" id="filterEspecialidad">
+                        <option value="">Todas las especialidades</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-6 col-lg-4">
+                    <label for="filterEstado" class="form-label">Estado</label>
+                    <select class="form-select" id="filterEstado">
+                        <option value="">Todos los estados</option>
+                        <option value="A">Activo</option>
+                        <option value="I">Inactivo</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-12 col-lg-4">
+                    <label for="filterSearch" class="form-label">Buscar</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="filterSearch" placeholder="Nombre, teléfono...">
+                        <button class="btn btn-outline-secondary" type="button" id="btnClearFilters">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tabla de Médicos -->
+    <div class="card fade-in">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="fas fa-table me-2"></i>Listado de Médicos
+            </h5>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-success me-2" id="totalMedicos">0 médicos</span>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fas fa-download me-1"></i> Exportar
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="#" id="exportExcel"><i class="fas fa-file-excel text-success me-2"></i>Exportar a Excel</a></li>
+                        <li><a class="dropdown-item" href="#" id="exportPDF"><i class="fas fa-file-pdf text-danger me-2"></i>Exportar a PDF</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table id="medicosTable" class="table table-hover" style="width:100%">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Especialidad</th>
+                            <th>N° Colegiado</th>
+                            <th>Experiencia</th>
+                            <th>Teléfono</th>
+                            <th>Correo</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Nuevo/Editar Médico -->
+    <div class="modal fade" id="medicoModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <!-- Se removió bg-success text-white para heredar el diseño de app.css -->
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">Nuevo Médico</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="medicoForm" novalidate>
+                    <div class="modal-body">
+                        <input type="hidden" id="id_medico">
+
+                        <div class="mb-3" id="usuarioSelectGroup">
+                            <label for="id_usuario" class="form-label">Usuario a Promover <span class="text-danger">*</span></label>
+                            <select class="form-select" id="id_usuario" required>
+                                <option value="">Cargando usuarios...</option>
+                            </select>
+                            <div class="invalid-feedback">Por favor, seleccione un usuario.</div>
+                        </div>
+
+                        <div class="mb-3" id="nombreCompletoGroup" style="display: none;">
+                            <label for="nombre_completo" class="form-label">Nombre Completo <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="nombre_completo" required>
+                            <div class="invalid-feedback">El nombre es requerido.</div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="id_especialidad" class="form-label">Especialidad <span class="text-danger">*</span></label>
+                                <select class="form-select" id="id_especialidad" required>
+                                    <option value="">Seleccione especialidad...</option>
+                                </select>
+                                <div class="invalid-feedback">La especialidad es requerida.</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="numero_colegiado" class="form-label">Número de Colegiado <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="numero_colegiado" required>
+                                <div class="invalid-feedback">El número de colegiado es requerido.</div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="años_experiencia" class="form-label">Años de Experiencia</label>
+                                <input type="number" class="form-control" id="años_experiencia" min="0" value="0">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="estado" class="form-label">Estado</label>
+                                <select class="form-select" id="estado" required>
+                                    <option value="A">Activo</option>
+                                    <option value="I">Inactivo</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="telefono" class="form-label">Teléfono</label>
+                                <input type="tel" class="form-control" id="telefono" placeholder="Ej: 0412-1234567">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="correo" class="form-label">Correo Electrónico</label>
+                                <input type="email" class="form-control" id="correo" placeholder="ejemplo@correo.com">
+                                <div class="invalid-feedback">Por favor, ingrese un correo válido.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-success">
+                            <span class="spinner-border spinner-border-sm d-none" id="saveSpinner" role="status" aria-hidden="true"></span>
+                            <span id="saveText">Guardar</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block page_scripts %}
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.3.6/js/dataTables.buttons.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.3.6/js/buttons.bootstrap5.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.3.6/js/buttons.html5.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.3.6/js/buttons.print.min.js"></script>
+    <script src="{{ url_for('static', filename='js/admin_medicos.js') }}"></script>
+{% endblock %}

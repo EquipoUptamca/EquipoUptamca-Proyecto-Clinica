@@ -1,0 +1,101 @@
+{% extends 'base_private.html' %}
+
+{% block title %}Horarios_recep | MedAsistencia{% endblock %}
+
+{% block page_css %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/shared_schedules.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="header-bar">
+<div class="d-flex justify-content-between align-items-center">
+<h1 class="h2 mb-0"><i class="fas fa-calendar-alt me-2"></i> Vista de Horarios Médicos</h1>
+<div class="d-flex align-items-center">
+<span class="badge bg-light text-dark me-3"><i class="fas fa-clock me-1"></i> <span id="currentDateTime"></span></span>
+<button class="btn btn-light btn-sm" id="fullscreenToggle"><i class="fas fa-expand"></i></button>
+</div>
+</div>
+</div>
+<div class="container-fluid py-4">
+<!-- Tarjeta de Filtros Mejorada -->
+<div class="card filter-card mb-4 hover-lift">
+<div class="card-body p-4">
+<div class="row g-3 align-items-end">
+<div class="col-md-9">
+<label class="form-label fw-bold text-dark" for="doctorSelect"><i class="fas fa-user-md me-2"></i>Seleccionar Médico</label>
+<select class="form-select form-select-lg" id="doctorSelect">
+<option value="">-- Seleccione un médico para gestionar sus horarios --</option>
+</select>
+</div>
+<div class="col-md-3">
+<button class="btn btn-primary w-100 h-100 d-flex align-items-center justify-content-center" disabled="" id="exportPdfBtn">
+<i class="fas fa-file-pdf me-2"></i> Exportar PDF
+                                </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Tarjeta de Resumen Mejorada -->
+<div class="row mb-4" id="summarySection" style="display: none;">
+<div class="col-12">
+<div class="card summary-card hover-lift">
+<div class="card-header d-flex justify-content-between align-items-center">
+<span><i class="fas fa-chart-bar me-2"></i>Resumen Semanal</span>
+<span class="badge bg-success fs-6"><i class="fas fa-user-md me-1"></i> <span id="summaryDoctorName"></span></span>
+</div>
+<div class="card-body">
+<div class="row">
+<div class="col-md-6">
+<p class="mb-2">Total de horas programadas:</p>
+<h3 class="text-success" id="summaryTotalHours">0 horas</h3>
+</div>
+<div class="col-md-6">
+<p class="mb-2">Días con horarios:</p>
+<h3 class="text-primary" id="summaryDaysWithSchedules">0 días</h3>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Pestañas Mejoradas -->
+<ul class="nav nav-pills mb-4 justify-content-center" id="scheduleTabs" role="tablist">
+<li class="nav-item" role="presentation">
+<button class="nav-link active" data-bs-target="#weekly" data-bs-toggle="tab" id="weekly-tab" type="button">
+<i class="fas fa-calendar-week me-2"></i>Vista Semanal
+                        </button>
+</li>
+</ul>
+<div class="tab-content" id="scheduleTabsContent">
+<!-- Vista Semanal Mejorada -->
+<div class="tab-pane fade show active" id="weekly" role="tabpanel">
+<div class="card shadow-sm hover-lift">
+<div class="card-body p-4">
+<div class="d-flex justify-content-between align-items-center mb-4">
+<h5 class="card-title mb-0"><i class="fas fa-calendar-week me-2 text-primary"></i>Vista Semanal de Horarios</h5>
+</div>
+<div class="loading-spinner" id="weeklyLoading" style="display: none;">
+<div class="spinner-border text-success" role="status"></div>
+<p class="mt-2">Cargando horarios...</p>
+</div>
+<div class="weekly-schedule-container">
+<div class="weekly-schedule-grid" id="weeklySchedule">
+<div class="no-schedules" style="grid-column: 1 / -1; text-align: center; padding: 3rem;">
+<i class="fas fa-user-md fa-3x text-muted mb-3"></i>
+<p class="text-muted fs-5">Selecciona un médico para ver sus horarios</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+{% endblock %}
+
+{% block page_scripts %}
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script><script src="{{ url_for('static', filename='js/shared_schedules.js') }}"></script>
+{% endblock %}

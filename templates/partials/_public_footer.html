@@ -1,0 +1,35 @@
+<footer>
+    <div class="footer-content">
+      <div class="footer-section">
+        <h4>Contacto</h4>
+        <p>Av. Principal, El Paso</p>
+        <p>Teléfono: 58+424 263 7306</p>
+      </div>
+      <div class="footer-section">
+        <h4>Horario</h4>
+        <p>Lunes a Viernes: 8:00 - 18:00</p>
+        <p>Sábados: 9:00 - 13:00</p>
+      </div>
+      <div class="footer-section">
+        <h4>Enlaces rápidos</h4>
+        <ul>
+          {% set links = [
+              ('/privacy', 'Política de Privacidad'),
+              ('/terms', 'Términos de Servicio'),
+              ('/faq', 'Preguntas Frecuentes')
+          ] %}
+          {% for url, label in links %}
+            {% if request.path == url %}
+              <li><a href="{{ url_for('views.index') }}">Página Principal</a></li>
+            {% else %}
+              <li><a href="{{ url }}">{{ label }}</a></li>
+            {% endif %}
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2025 Centro Médico Docente El Paso - Todos los derechos reservados</p>
+      <p>MedAsistencia v2.1</p>
+    </div>
+  </footer>

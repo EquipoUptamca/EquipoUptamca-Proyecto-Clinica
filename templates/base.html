@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}MedAsistencia{% endblock %}</title>
+
+    <!-- CDN comunes -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Design system (siempre primero) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+
+    <!-- CSS específicos por template -->
+    {% block extra_head %}{% endblock %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/datatables.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/calendar.css') }}">
+
+    <link rel="icon" href="{{ url_for('static', filename='img/Logo.webp') }}" type="image/x-icon">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    {% block body %}{% endblock %}
+
+    <!-- Bootstrap JS común -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Flatpickr JS global -->
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/es.js"></script>
+
+
+    
+
+    
+    <!-- FIX FOCUS PERSISTENTE: quitar foco del botón tras click y al recargar -->
+    <script>
+    (function() {
+        function blurActiveButton() {
+            var active = document.activeElement;
+            if (active && (
+                active.tagName === 'BUTTON' ||
+                active.tagName === 'A' ||
+                active.classList.contains('btn')
+            )) {
+                active.blur();
+            }
+        }
+
+        // 1. En DOMContentLoaded (antes de load, cuando el navegador restaura foco)
+        document.addEventListener('DOMContentLoaded', function() {
+            blurActiveButton();
+            requestAnimationFrame(function() {
+                blurActiveButton();
+                setTimeout(blurActiveButton, 50);
+                setTimeout(blurActiveButton, 150);
+                setTimeout(blurActiveButton, 400);
+            });
+        });
+
+        // 2. En mouseup (después de click de mouse, evita el foco residual)
+        document.addEventListener('mouseup', function(e) {
+            if (e.button !== 0) return;
+            var btn = e.target.closest('button, .btn, a.btn');
+            if (btn) {
+                setTimeout(function() { btn.blur(); }, 0);
+            }
+        }, true);
+
+        // 3. En load y pageshow (focus restoration de Opera/Chrome)
+        window.addEventListener('load', blurActiveButton);
+        window.addEventListener('pageshow', blurActiveButton);
+
+        // 4. Al cerrar modales y dropdowns (Bootstrap deja foco en el trigger)
+        document.addEventListener('hidden.bs.modal', blurActiveButton);
+        document.addEventListener('hidden.bs.dropdown', blurActiveButton);
+    })();
+    </script>
+
+    <!-- Scripts específicos por template -->
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

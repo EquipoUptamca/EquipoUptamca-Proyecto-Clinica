@@ -1,0 +1,2370 @@
+/* MedAsistencia — Aplicación
+   Layout compartido, componentes y utilidades. Cargar después de design-system.css. */
+
+.theme-user-form {
+  --primary-color: var(--color-form-primary);
+  --secondary-color: var(--color-form-secondary);
+  --light-color: var(--color-form-light);
+}
+
+.theme-appointment-form {
+  --primary-color: var(--color-form-primary);
+  --secondary-color: var(--color-form-secondary);
+  --danger-color: var(--color-form-danger);
+}
+
+/* 1. ESTRUCTURA GENERAL */
+.l-app-shell {
+  display: flex;
+  min-height: 100dvh;
+  width: 100%;
+}
+
+.l-main {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 100dvh;
+  margin-left: 0;
+  padding: 4.5rem var(--layout-page-gutter) var(--space-5);
+  background: var(--color-background);
+  transition: margin-left var(--transition-base), width var(--transition-base);
+}
+
+.l-main > * {
+  min-width: 0;
+}
+
+.l-main > .container,
+.l-main > .container-fluid {
+  width: 100%;
+  max-width: var(--layout-content-max);
+  margin-inline: auto;
+}
+
+/* 2. SIDEBAR COMPARTIDO */
+.l-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: var(--z-sidebar);
+  display: flex;
+  flex-direction: column;
+  width: min(var(--layout-sidebar-width), 86vw);
+  height: 100vh; /* Fallback */
+  height: 100dvh;
+  overflow: hidden;
+  color: var(--sidebar-text);
+  background: var(--sidebar-bg);
+  box-shadow: var(--shadow-lg);
+  transform: translateX(-105%);
+  transition: transform var(--transition-base), width var(--transition-base);
+}
+
+.l-sidebar::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-primary), var(--color-secondary));
+  content: '';
+}
+
+.l-sidebar.mobile-open {
+  transform: translateX(0);
+}
+
+.c-sidebar__toggle {
+  position: absolute;
+  top: 4.25rem;
+  right: 0.5rem;
+  z-index: 2;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  color: var(--color-primary-strong);
+  background: #ffffff;
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-sm);
+}
+
+.c-sidebar__brand {
+  flex: 0 0 auto;
+  padding: 1.25rem 1rem 0.875rem;
+  text-align: center;
+  border-bottom: 1px solid var(--sidebar-border);
+}
+
+.c-sidebar__brand h4 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 1.125rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.c-sidebar__brand i {
+  margin-bottom: 0.4rem;
+  color: var(--color-accent);
+}
+
+.c-sidebar__user {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--sidebar-border);
+}
+
+.c-sidebar__user img {
+  flex: 0 0 2.5rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.c-sidebar__user strong {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #ffffff;
+  font-size: 1rem;
+}
+
+.c-sidebar__user small {
+  color: var(--sidebar-text-muted);
+  font-size: 1rem;
+}
+
+.c-sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-height: 0;
+  gap: 0.25rem;
+  padding: 0.625rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  list-style: none;
+}
+
+
+
+
+
+.c-sidebar__item {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+.c-sidebar__link {
+  display: flex;
+  min-height: var(--size-control-min);
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 0.95rem; /* Tamaño ligeramente reducido para que quepa en una línea */
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.c-sidebar__link span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Estado Hover: Solo si NO está activo */
+.c-sidebar__link:hover:not(.active) {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08); 
+}
+
+/* Estado Activo: Fondo más sólido */
+.c-sidebar__link.active {
+  color: #ffffff;
+  background: var(--sidebar-active-bg);
+  font-weight: var(--font-weight-bold); 
+}
+
+.c-sidebar__link.active::before {
+  width: 3px;
+  height: 1.6rem;
+  margin-left: -0.875rem;
+  background: var(--color-accent);
+  border-radius: 0 3px 3px 0;
+  content: '';
+}
+
+.c-sidebar__link i {
+  flex: 0 0 1.25rem;
+  width: 1.25rem;
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+.c-sidebar__footer {
+  flex: 0 0 auto;
+  padding: 0.625rem;
+  border-top: 1px solid var(--sidebar-border);
+}
+
+.c-sidebar__footer .c-sidebar__link {
+  color: #ffe4e1;
+}
+
+.c-sidebar__footer .c-sidebar__link:hover,
+.c-sidebar__footer .c-sidebar__link:focus-visible {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.c-mobile-menu {
+  position: fixed;
+  top: 0.625rem;
+  left: 0.625rem;
+  z-index: var(--z-mobile-menu);
+  display: inline-grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  color: #ffffff;
+  background: var(--color-primary-strong);
+  border: 0;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  font-size: 1.25rem;
+}
+
+.c-mobile-menu[hidden] {
+  display: none;
+}
+
+body.sidebar-mobile-open {
+  overflow: hidden;
+}
+
+body.sidebar-mobile-open::before {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-sidebar) - 1);
+  background: rgba(8, 40, 61, 0.48);
+  content: '';
+}
+
+/* 3. ENCABEZADOS Y DISTRIBUCIÓN COMPACTA */
+.header-bar,
+.page-header,
+.content-header {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.875rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-left: 4px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.header-bar h1,
+.page-header h1,
+.content-header h1 {
+  margin: 0;
+  color: var(--color-secondary);
+  font-size: clamp(1.5rem, 1.4vw, 1.75rem);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-heading);
+}
+
+.header-bar h2,
+.page-header h2,
+.content-header h2 {
+  margin: 0;
+  color: var(--color-secondary);
+  font-size: 1.25rem;
+}
+
+/* 4. GRID Y CONTENEDORES */
+.container {
+  width: min(100% - 2 * var(--layout-page-gutter), 80rem);
+  margin-inline: auto;
+}
+
+.container-fluid {
+  width: 100%;
+  margin-inline: auto;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0.875rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.row > * {
+  min-width: 0;
+  width: auto;
+  max-width: none;
+  padding: 0;
+  grid-column: 1 / -1;
+}
+
+.col-12 { grid-column: span 12; }
+.col-6 { grid-column: span 6; }
+.col-4 { grid-column: span 4; }
+.col-3 { grid-column: span 3; }
+
+.g-3 { gap: 0.75rem; }
+.g-4 { gap: 1rem; }
+.g-2 { gap: 0.5rem; }
+
+/* 5. COMPONENTES COMPARTIDOS */
+.card,
+.c-card {
+  min-width: 0;
+  margin: 0 0 0.875rem;
+  overflow: hidden;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.card-header,
+.c-card__header {
+  display: flex;
+  min-height: 2.875rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  padding: 0.625rem 0.875rem;
+  color: var(--color-secondary);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.card-header h1,
+.card-header h2,
+.card-header h3,
+.card-header h4,
+.card-header h5 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.card-body,
+.c-card__body {
+  min-width: 0;
+  padding: 0.875rem;
+}
+
+.card-footer,
+.c-card__footer {
+  padding: 0.625rem 0.875rem;
+  background: var(--color-surface-muted);
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.stat-card,
+.c-stat-card {
+  border-top: 3px solid var(--color-primary);
+}
+
+.stat-card .card-body,
+.c-stat-card .c-card__body {
+  display: flex;
+  min-height: 6.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.875rem;
+}
+
+.stat-card .card-title,
+.stat-label,
+.c-stat-card__label {
+  margin: 0 0 0.25rem;
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  font-weight: var(--font-weight-medium);
+}
+
+.stat-card h2,
+.stat-value,
+.c-stat-card__value {
+  margin: 0;
+  color: var(--color-secondary);
+  font-size: clamp(1.5rem, 2vw, 2rem);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.15;
+}
+
+.stat-icon {
+  flex: 0 0 auto;
+  font-size: 1.75rem;
+  opacity: 0.72;
+}
+
+.table-card {
+  height: 100%;
+}
+
+/* 6. BOTONES Y CONTROLES */
+.btn,
+.c-button,
+.btn-submit,
+.btn-back,
+.action-btn {
+  display: inline-flex;
+  min-height: var(--size-control-min);
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  color: var(--color-secondary);
+  font-size: 1rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.2;
+  text-decoration: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+
+.btn:hover,
+.c-button:hover,
+.btn-submit:hover,
+.btn-back:hover,
+.action-btn:hover {
+  box-shadow: var(--shadow-sm);
+}
+
+.btn:disabled,
+.c-button:disabled,
+.btn.disabled,
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.btn-sm {
+  min-height: var(--size-control-min);
+  padding: 0.5rem 0.75rem;
+  font-size: 1rem;
+}
+
+.btn-primary,
+.btn-success,
+.btn-submit,
+.c-button--primary,
+.c-button--success {
+  color: #ffffff;
+  background: var(--color-primary-strong);
+  border-color: var(--color-primary-strong);
+}
+
+.btn-primary:hover,
+.btn-success:hover,
+.btn-submit:hover,
+.c-button--primary:hover,
+.c-button--success:hover {
+  color: #ffffff;
+  background: #0d5a42;
+}
+
+.btn-secondary,
+.c-button--secondary {
+  color: var(--color-secondary);
+  background: #ffffff;
+  border-color: var(--color-secondary);
+}
+
+.btn-danger,
+.c-button--danger,
+.btn-outline-danger:hover {
+  color: #ffffff;
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.btn-warning,
+.c-button--warning {
+  color: #302400;
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.btn-outline-primary,
+.btn-outline-success,
+.btn-outline-secondary,
+.btn-outline-light,
+.btn-outline-info {
+  color: var(--color-primary-strong);
+  background: transparent;
+  border: 1px solid currentColor;
+}
+
+.btn-outline-light {
+  color: var(--color-secondary);
+  border-color: var(--color-border);
+}
+
+.btn-outline-primary:hover,
+.btn-outline-success:hover,
+.btn-outline-secondary:hover,
+.btn-outline-info:hover {
+  color: #ffffff;
+  background: var(--color-primary-strong);
+  border-color: var(--color-primary-strong);
+}
+
+.btn-group,
+.btn-toolbar {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.btn-close,
+.c-modal__close {
+  display: inline-grid;
+  width: var(--size-control-min);
+  min-width: var(--size-control-min);
+  height: var(--size-control-min);
+  min-height: var(--size-control-min);
+  place-items: center;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  opacity: 0.8;
+}
+
+.btn-close::before,
+.c-modal__close::before { content: "×"; font-size: 1.75rem; line-height: 1; }
+.btn-close-white { color: #ffffff; }
+
+/* ═══════════════════════════════════════════════════════════════
+   DROPDOWN ABIERTO — Botones outline en estado .show
+   Bootstrap 5.3 aplica un gris oscuro (su .btn-outline-secondary.show)
+   cuando el dropdown está abierto. Aquí lo sustituimos por un
+   verde claro con anillo verde, alineado con el resto del sistema.
+   El alpha 0.35 es ligeramente menor que el sombreado global (0.4)
+   pero visualmente cohesivo (el bg + el ring juntos se sienten como
+   el mismo verde).
+   ═══════════════════════════════════════════════════════════════ */
+
+.btn-outline-primary.show,
+.btn-outline-secondary.show,
+.btn-outline-success.show,
+.btn-outline-danger.show,
+.btn-outline-warning.show,
+.btn-outline-info.show,
+.btn-outline-light.show,
+.btn-outline-dark.show {
+    background-color: rgba(26, 147, 111, 0.35) !important;
+    border-color: var(--color-primary) !important;
+    color: var(--color-primary-strong) !important;
+    box-shadow: 0 0 0 3px rgba(26, 147, 111, 0.35) !important;
+}
+
+/* Hover sobre el botón mientras el dropdown está abierto */
+.btn-outline-primary.show:hover,
+.btn-outline-secondary.show:hover,
+.btn-outline-success.show:hover,
+.btn-outline-danger.show:hover,
+.btn-outline-warning.show:hover,
+.btn-outline-info.show:hover {
+    background-color: rgba(26, 147, 111, 0.42) !important;
+    border-color: var(--color-primary) !important;
+    color: var(--color-primary-strong) !important;
+}
+
+
+/* 7. FORMULARIOS */
+.form-group,
+.c-field {
+  min-width: 0;
+  margin-bottom: 0.875rem;
+}
+
+.form-label,
+.c-field__label,
+.form-group label,
+label.form-label {
+  display: inline-block;
+  margin-bottom: 0.375rem;
+  color: var(--color-secondary);
+  font-size: 1rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.form-control,
+.form-select,
+.c-field__control,
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  max-width: 100%;
+  min-height: var(--size-control-min);
+  padding: 0.625rem 0.75rem;
+  color: var(--color-text);
+  font-size: 1rem;
+  background: #ffffff;
+  border: 1px solid #aebdc3;
+  border-radius: var(--radius-sm);
+}
+
+textarea.form-control,
+textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.form-control:focus,
+.form-select:focus,
+.c-field__control:focus,
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(26, 147, 111, 0.25);
+}
+
+.input-wrapper {
+  min-width: 0;
+}
+
+.input-wrapper input,
+.input-wrapper select {
+  width: 100%;
+}
+
+.form-check-input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--color-primary-strong);
+}
+
+.invalid-feedback,
+.error-message,
+.c-field__error {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-danger-strong);
+  font-size: 1rem;
+}
+
+/* 8. TABLAS Y DATOS */
+.table-responsive,
+.c-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border-radius: var(--radius-sm);
+}
+
+.table,
+.c-table {
+  width: 100%;
+  margin: 0;
+  color: var(--color-text);
+  font-size: 1rem;
+  border-collapse: collapse;
+  vertical-align: middle;
+}
+
+.table th,
+.table td,
+.c-table th,
+.c-table td {
+  padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid var(--color-border-soft);
+  text-align: left;
+}
+
+.table-light { background: var(--color-surface-muted); }
+.table-hover tbody tr:hover { background: #f4faf7; }
+
+.table thead th {
+  color: var(--color-secondary);
+  font-weight: var(--font-weight-semibold);
+  background: var(--color-surface-muted);
+}
+
+.table tbody tr:hover {
+  background: #f4faf7;
+}
+
+/* 9. ESTADOS, PESTAÑAS Y MENÚS */
+.alert,
+.c-alert {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  margin: 0 0 0.875rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.alert-dismissible { padding-right: 3.25rem; }
+
+.alert-success { color: #185c32; background: var(--color-success-soft); border-color: #b9dfc5; }
+.alert-warning { color: #694400; background: var(--color-warning-soft); border-color: #f0d98a; }
+.alert-danger { color: #842018; background: var(--color-danger-soft); border-color: #efc0bc; }
+.alert-info { color: #15566d; background: var(--color-info-soft); border-color: #b9dce7; }
+
+.badge,
+.c-badge,
+.status-badge,
+.estado-badge {
+  display: inline-flex;
+  min-height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem 0.55rem;
+  color: var(--color-secondary);
+  font-size: 1rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.2;
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-pill);
+}
+
+.tab-content { min-width: 0; }
+.tab-pane { display: none; }
+.tab-pane.active,
+.tab-pane.show { display: block; }
+.collapse:not(.show) { display: none; }
+
+.nav-tabs,
+.nav-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  padding: 0;
+  margin: 0 0 0.875rem;
+  list-style: none;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.nav-tabs .nav-link,
+.nav-pills .nav-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  color: var(--color-secondary);
+  text-decoration: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.nav-tabs .nav-link.active,
+.nav-pills .nav-link.active {
+  color: var(--color-primary-strong);
+  background: var(--color-primary-soft);
+  border-bottom-color: var(--color-primary);
+}
+
+.dropdown,
+.btn-group { position: relative; }
+
+.dropdown-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  display: none;
+  z-index: var(--z-dropdown);
+  min-width: 12rem;
+  padding: 0.375rem;
+  background: #ffffff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+}
+
+.dropdown-menu.show { display: block; }
+.dropdown-menu-end { right: 0; left: auto; }
+
+.dropdown-item {
+  display: block;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.75rem;
+  color: var(--color-text);
+  text-decoration: none;
+  border-radius: 0.375rem;
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+  background: var(--color-primary-soft);
+}
+
+/* 10. MODALES: compatibilidad visual con Bootstrap JS, sin Bootstrap CSS */
+.modal,
+.c-modal {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 1rem;
+  background: rgba(8, 40, 61, 0.46);
+}
+
+.modal.show {
+  display: block;
+  background: transparent;
+}
+
+.modal-dialog,
+.c-modal__dialog {
+  position: relative;
+  width: min(100%, 42rem);
+  margin: 2.5rem auto;
+  pointer-events: none;
+}
+
+.modal-lg { width: min(100%, 56rem); }
+.modal-sm { width: min(100%, 24rem); }
+.modal-dialog-scrollable .modal-content,
+.c-modal__content { display: flex; flex-direction: column; }
+.modal-dialog-scrollable .modal-body,
+.c-modal__body { min-height: 0; }
+
+.modal-dialog-centered {
+  display: flex;
+  min-height: calc(100% - 5rem);
+  align-items: center;
+}
+
+.modal-content {
+  width: 100%;
+  max-height: min(86dvh, 54rem);
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
+}
+
+.modal-header,
+.modal-footer,
+.c-modal__header,
+.c-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.modal-header h1,
+.modal-header h2,
+.modal-header h3,
+.modal-title {
+  margin: 0;
+  color: var(--color-secondary);
+  font-size: 1.2rem;
+}
+
+.modal-body {
+  max-height: 68dvh;
+  overflow: auto;
+  padding: 1rem;
+}
+
+.modal-footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--color-border-soft);
+  border-bottom: 0;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-modal) - 1);
+  background: rgba(8, 40, 61, 0.46);
+}
+
+/* 11. PLUGINS DE DATOS: estilos propios para quitar sus temas Bootstrap */
+.dataTables_wrapper {
+  color: var(--color-text);
+}
+
+.dataTables_wrapper .dataTables_filter input,
+.dataTables_wrapper .dataTables_length select {
+  min-height: var(--size-control-min);
+  margin: 0.25rem 0.375rem;
+  padding: 0.4rem 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button {
+  min-width: var(--size-control-min);
+  min-height: var(--size-control-min);
+  padding: 0.4rem 0.65rem;
+  color: var(--color-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.select2-container { width: 100%; font-size: 1rem; }
+.select2-container .select2-selection--single,
+.select2-container .select2-selection--multiple {
+  min-height: var(--size-control-min);
+  border: 1px solid #aebdc3;
+  border-radius: var(--radius-sm);
+}
+.select2-container--default .select2-selection--single .select2-selection__rendered { line-height: 2.875rem; padding-inline: 0.75rem 2rem; }
+.select2-container--default .select2-selection--single .select2-selection__arrow { height: 2.875rem; }
+.select2-dropdown { border-color: var(--color-border); border-radius: var(--radius-sm); }
+.select2-results__option { min-height: var(--size-control-min); padding: 0.625rem 0.75rem; font-size: 1rem; }
+.select2-container--default .select2-results__option--highlighted[aria-selected] { background: var(--color-primary-strong); }
+
+.flatpickr-calendar { border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
+.flatpickr-day.selected,
+.flatpickr-day.startRange,
+.flatpickr-day.endRange { background: var(--color-primary-strong); border-color: var(--color-primary-strong); }
+
+.fc .fc-button-primary { min-height: var(--size-control-min); font-size: 1rem; color: #ffffff; background: var(--color-primary-strong); border-color: var(--color-primary-strong); }
+.fc .fc-button-primary:hover,
+.fc .fc-button-primary:focus { background: var(--color-secondary); border-color: var(--color-secondary); }
+.fc .fc-toolbar-title { color: var(--color-secondary); font-size: 1.25rem; }
+.fc .fc-daygrid-event { white-space: normal; }
+
+/* 12. UTILIDADES TRANSITORIAS. */
+.d-flex { display: flex; }
+.d-inline-flex { display: inline-flex; }
+.d-block { display: block; }
+.d-none { display: none; }
+.flex-column { flex-direction: column; }
+.flex-wrap { flex-wrap: wrap; }
+.flex-grow-1 { flex-grow: 1; }
+.flex-shrink-0 { flex-shrink: 0; }
+.align-items-center { align-items: center; }
+.align-items-start { align-items: flex-start; }
+.justify-content-center { justify-content: center; }
+.justify-content-between { justify-content: space-between; }
+.justify-content-end { justify-content: flex-end; }
+.text-center { text-align: center; }
+.text-end { text-align: right; }
+.text-start { text-align: left; }
+.text-muted { color: var(--color-text-muted); }
+.text-white { color: #ffffff; }
+.text-dark { color: var(--color-text); }
+.text-primary { color: var(--color-primary-strong); }
+.text-success { color: var(--color-success-strong); }
+.text-danger { color: var(--color-danger-strong); }
+.text-warning { color: var(--color-warning-strong); }
+.fw-bold { font-weight: var(--font-weight-bold); }
+.small { font-size: 1rem; }
+.w-100 { width: 100%; }
+.h-100 { height: 100%; }
+.opacity-50 { opacity: 0.5; }
+.rounded-circle { border-radius: 50%; }
+.img-fluid { display: block; max-width: 100%; height: auto; }
+.text-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.position-relative { position: relative; }
+.position-absolute { position: absolute; }
+.d-grid { display: grid; }
+.d-inline-block { display: inline-block; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+.mb-auto { margin-bottom: auto; }
+.mt-auto { margin-top: auto; }
+.mb-0 { margin-bottom: 0; }
+.mb-1 { margin-bottom: 0.25rem; }
+.mb-2 { margin-bottom: 0.5rem; }
+.mb-3 { margin-bottom: 0.75rem; }
+.mb-4 { margin-bottom: 1rem; }
+.mt-0 { margin-top: 0; }
+.mt-1 { margin-top: 0.25rem; }
+.mt-2 { margin-top: 0.5rem; }
+.mt-3 { margin-top: 0.75rem; }
+.mt-4 { margin-top: 1rem; }
+.me-1 { margin-inline-end: 0.25rem; }
+.me-2 { margin-inline-end: 0.5rem; }
+.ms-1 { margin-inline-start: 0.25rem; }
+.ms-2 { margin-inline-start: 0.5rem; }
+.p-2 { padding: 0.5rem; }
+.p-3 { padding: 0.75rem; }
+.p-4 { padding: 1rem; }
+.py-4 { padding-block: 1rem; }
+.gap-1 { gap: 0.25rem; }
+.gap-2 { gap: 0.5rem; }
+.gap-3 { gap: 0.75rem; }
+.gap-4 { gap: 1rem; }
+.bg-success { background: var(--color-success); }
+.bg-success-soft { background: var(--color-success-soft); }
+.bg-warning-soft { background: var(--color-warning-soft); }
+.bg-info-soft { background: var(--color-info-soft); }
+.bg-danger-soft { background: var(--color-danger-soft); }
+.text-info { color: var(--color-info); }
+.text-warning { color: var(--color-warning-strong); }
+.bg-warning { background: var(--color-warning-soft); }
+.bg-danger { background: var(--color-danger); }
+.bg-secondary { background: var(--color-secondary); }
+.bg-info { background: var(--color-info); }
+.bg-primary { background: var(--color-primary); }
+.bg-light { background: var(--color-surface-muted); }
+.bg-white { background: #ffffff; }
+
+.spinner-border {
+  display: inline-block; width: 2rem; height: 2rem; vertical-align: -0.125em;
+  border: 0.22em solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: med-spin 0.75s linear infinite;
+}
+.spinner-border-sm { width: 1.25rem; height: 1.25rem; border-width: 0.18em; }
+@keyframes med-spin { to { transform: rotate(360deg); } }
+
+.pagination { display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0; margin: 0; list-style: none; }
+.page-link { display: inline-grid; min-width: 2.75rem; min-height: 2.75rem; place-items: center; padding: 0.4rem 0.65rem; color: var(--color-primary-strong); text-decoration: none; border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+.page-item.active .page-link { color: #ffffff; background: var(--color-primary-strong); border-color: var(--color-primary-strong); }
+
+/* Utilidades propias */
+.u-flex { display: flex; }
+.u-grid { display: grid; }
+.u-hidden { display: none; }
+.u-flex-wrap { flex-wrap: wrap; }
+.u-flex-grow { flex: 1 1 auto; }
+.u-items-center { align-items: center; }
+.u-items-start { align-items: flex-start; }
+.u-justify-between { justify-content: space-between; }
+.u-justify-center { justify-content: center; }
+.u-text-center { text-align: center; }
+.u-text-muted { color: var(--color-text-muted); }
+.u-w-full { width: 100%; }
+.u-min-w-0 { min-width: 0; }
+.u-gap-2 { gap: var(--space-2); }
+.u-gap-3 { gap: var(--space-3); }
+.u-mt-3 { margin-top: var(--space-4); }
+.u-mb-2 { margin-bottom: var(--space-2); }
+.u-mb-3 { margin-bottom: var(--space-4); }
+
+/* 13. RESPONSIVE — Mobile First */
+
+@media (min-width: 1367px) {
+  .l-main { padding-inline: 1.5rem; }
+  .row { gap: 1rem; }
+}
+
+@media (min-width: 1920px) {
+  .l-main { padding-inline: 1.75rem; }
+  .l-main > .container,
+  .l-main > .container-fluid { max-width: 1840px; }
+}
+
+/* --- ESCRITORIO Y TABLET GRANDE (> 1024px) --- */
+@media (min-width: 1025px) {
+  .l-sidebar {
+    transform: translateX(0); 
+    width: var(--layout-sidebar-width);
+  }
+  .c-mobile-menu { display: none; }
+  .l-main {
+    margin-left: var(--layout-sidebar-width);
+    width: calc(100% - var(--layout-sidebar-width));
+  }
+  .col-lg-3 { grid-column: span 3; }
+  .col-lg-4 { grid-column: span 4; }
+  .col-lg-5 { grid-column: span 5; }
+  .col-lg-6 { grid-column: span 6; }
+  .col-lg-7 { grid-column: span 7; }
+  .col-lg-8 { grid-column: span 8; }
+  .col-lg-10 { grid-column: span 10; }
+  .col-lg-12 { grid-column: span 12; }
+}
+
+/* --- TABLET (769px a 1024px) --- */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .l-sidebar {
+    transform: translateX(0); 
+    width: var(--layout-sidebar-width);
+  }
+  .c-mobile-menu { display: none; }
+  .l-main {
+    margin-left: var(--layout-sidebar-width);
+    width: calc(100% - var(--layout-sidebar-width));
+  }
+  .c-sidebar__brand h4,
+  .c-sidebar__user strong,
+  .c-sidebar__user small,
+  .c-sidebar__link span { display: block; }
+  .c-sidebar__user, .c-sidebar__link {
+    justify-content: flex-start;
+    padding-inline: 0.875rem;
+  }
+  .col-md-2,.col-md-3,.col-md-4,.col-md-5,.col-md-6,.col-md-7,.col-md-8,.col-md-9 { grid-column: span 6; }
+}
+
+/* --- MÓVILES Y TABLET PEQUEÑA (< 768px) --- */
+@media (max-width: 767px) {
+  .l-sidebar { 
+    width: min(19rem, 86vw); 
+    transform: translateX(-105%);
+  }
+  .l-sidebar.mobile-open { transform: translateX(0); }
+  .c-mobile-menu { display: inline-grid; }
+  .l-main { 
+    padding: 4.5rem 0.875rem 1rem; 
+    margin-left: 0;
+    width: 100%;
+  }
+  .header-bar,
+  .page-header,
+  .content-header { align-items: center; padding: 0.75rem; }
+  .row { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.75rem; }
+  .row > * { grid-column: span 6; } 
+}
+
+@media (max-width: 375px) {
+  .l-main { padding-inline: 0.625rem; }
+  .header-bar, .page-header, .content-header { gap: 0.5rem; }
+  .header-bar h1, .page-header h1, .content-header h1 { font-size: 1.5rem; }
+  .card-body { padding: 0.75rem; }
+  .btn, .btn-submit { padding-inline: 0.75rem; }
+}
+
+/* Legibilidad global */
+small, .form-text, .invalid-feedback, .error-message, .badge, .status-badge, .estado-badge { font-size: 1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .l-sidebar, .l-main, .c-sidebar__link, .btn { transition-duration: 0.01ms; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   BOTÓN CERRAR "X" EN ALERTAS (35x35 px) - LIMPIO SIN
+   ═══════════════════════════════════════════════════════════════ */
+.alert-dismissible .btn-close {
+  position: absolute;
+  top: 50%;
+  right: 1rem;
+  transform: translateY(-50%);
+  width: 35px;      
+  min-width: 35px;
+  height: 35px;      
+  min-height: 35px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+}
+
+.alert-dismissible .btn-close::before {
+  font-size: 1.76rem; 
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FIX: Eliminar espacio fantasma del botón hamburguesa
+   En pantallas donde el botón está oculto (>= 769px), reducimos
+   el padding-top de .l-main.
+   ═══════════════════════════════════════════════════════════════ */
+@media (min-width: 769px) {
+  .l-main {
+    padding-top: 1.5rem;
+  }
+}
+
+/* Evitar que los botones de acción en tablas se apilen */
+.table .btn-group {
+    flex-wrap: nowrap;
+}
+
+
+
+
+
+
+
+/* ═══════════════════════════════════════════════════════════════
+   BOTÓN CONTACTAR SOPORTE
+   Estado base: azul oscuro
+   Hover: azul más claro
+   Active: glow azul + ligera compresión (efecto de presión)
+   ═══════════════════════════════════════════════════════════════ */
+.btn-support-contact {
+    background: var(--color-secondary);
+    color: #ffffff;
+    border: 1px solid var(--color-secondary);
+    transition: background-color 0.2s ease,
+                border-color 0.2s ease,
+                box-shadow 0.2s ease,
+                transform 0.1s ease;
+}
+
+/* Hover: solo cambio de color, sin sombra */
+.btn-support-contact:hover {
+    background: var(--color-info-strong);
+    border-color: var(--color-info-strong);
+    color: #ffffff;
+}
+
+/* Active (al hacer click): glow azul + compresión */
+.btn-support-contact:active {
+    background: var(--color-info-strong);
+    border-color: var(--color-info-strong);
+    color: #ffffff;
+    box-shadow: 0 0 0 4px rgba(23, 107, 135, 0.35), /* Aro exterior azul translúcido */
+                0 0 18px rgba(23, 107, 135, 0.55); /* Glow suave */
+    transform: scale(0.97); /* Sensación de presión */
+}
+
+/* Focus accesible (teclado): outline visible pero sin glow excesivo */
+.btn-support-contact:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+    box-shadow: none;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   BADGE NAVY (Azul Oscuro) para notificaciones de Admin
+   ═══════════════════════════════════════════════════════════════ */
+.badge.badge-navy {
+    background: var(--color-secondary); /* #0b3954 */
+    color: #ffffff;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   TEXTO BLANCO EN BADGES CON FONDO DE COLOR
+   Aplica a badges con bg-danger, bg-primary, bg-success, bg-info, bg-secondary
+   ═══════════════════════════════════════════════════════════════ */
+.badge.bg-danger,
+.badge.bg-primary,
+.badge.bg-success,
+.badge.bg-info,
+.badge.bg-secondary {
+    color: #ffffff;
+}
+
+
+
+
+
+
+
+
+/* ═══════════════════════════════════════════════════════════════
+   BADGES CIRCULARES UNIFORMES Y CENTRADOS
+   - line-height igual a la altura → centrado vertical perfecto.
+   - font-size fijo → ignora el contexto (h2, nav-link, etc.).
+   - flex-shrink: 0 → no se aplasta en el sidebar.
+   ═══════════════════════════════════════════════════════════════ */
+span.badge.badge-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.6rem;
+    min-width: 1.6rem;
+    height: 1.6rem;
+    padding: 0;
+    border-radius: 50% !important;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.6rem;        /* Igual que la altura: texto centrado */
+    vertical-align: middle;     /* Alinea con texto adyacente */
+    flex-shrink: 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+    text-align: center;
+}
+
+/* Para números de 2 dígitos (10+), permitir que crezca a píldora */
+span.badge.badge-circle[data-count="multi"] {
+    width: auto;
+    padding: 0 0.35rem;
+}
+
+
+
+
+
+
+
+
+/* ═══════════════════════════════════════════════════════════════
+   CHAT ADMIN: Enfoque simple con max-height
+   - No depende de grid/flex con alturas calculadas
+   - Los mensajes tienen scroll propio via max-height
+   - El card crece según el contenido de los mensajes (hasta el límite)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* El card ya no intenta estirarse al 100% - se ajusta a contenido */
+.admin-chat-layout {
+    /* Sin altura fija - el contenido define la altura */
+}
+
+/* El área de mensajes tiene scroll con max-height responsive */
+.admin-chat-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    max-height: calc(100vh - 420px);
+    min-height: 200px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: #f8f9fa;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+    overscroll-behavior: contain;
+}
+
+/* En pantallas grandes, permitir un área un poco más alta */
+@media (min-height: 800px) {
+    .admin-chat-messages {
+        max-height: calc(100vh - 380px);
+    }
+}
+
+/* En pantallas muy pequeñas, asegurar altura mínima visible */
+@media (max-height: 600px) {
+    .admin-chat-messages {
+        max-height: 300px;
+    }
+}
+
+/* Los mensajes individuales no se cortan ni deforman */
+.admin-chat-messages .card {
+    margin: 0 !important;
+    height: auto !important;
+    border: 1px solid var(--color-border-soft);
+    box-shadow: none;
+    flex-shrink: 0;
+}
+
+.admin-chat-messages .card p {
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    margin-bottom: 0;
+}
+
+/* El header del card NO se encoge */
+.admin-chat-layout .card-header {
+    flex-shrink: 0;
+}
+
+/* El card-body distribuye el espacio correctamente */
+.admin-chat-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+/* El panel interior también es flex */
+.admin-chat-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+
+
+
+
+
+
+
+
+
+
+/* ═══════════════════════════════════════════════════════════════
+   SCROLLBARS — Compatible con Opera/Chromium (Linux) y Firefox
+   
+   IMPORTANTE: NO usar scrollbar-width ni scrollbar-color global,
+   porque en Chromium desactivan los pseudo-elementos ::-webkit-scrollbar.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── 1. Oculta las flechas nativas (la clave) ─── */
+::-webkit-scrollbar-button {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    background: transparent !important;
+}
+
+/* ─── 2. Tamaño del scrollbar ─── */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+/* ─── 3. Track invisible ─── */
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-track-piece {
+    background: transparent;
+    border: 0;
+}
+
+/* ─── 4. Esquina ─── */
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+/* ─── 5. Thumb gris claro (fondos blancos) ─── */
+::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 999px;
+    border: 0;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: #94a3b8;
+}
+
+/* ─── 6. Sidebar (fondo verde → thumb blanco translúcido) ─── */
+.l-sidebar ::-webkit-scrollbar-thumb,
+.c-sidebar__nav::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.45);
+}
+
+.l-sidebar ::-webkit-scrollbar-thumb:hover,
+.c-sidebar__nav::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(255, 255, 255, 0.75);
+}
+
+/* ─── 7. Firefox: solo si el navegador lo soporta ─── */
+@supports (-moz-appearance: none) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: #cbd5e1 transparent;
+    }
+
+    .l-sidebar,
+    .l-sidebar * {
+        scrollbar-color: rgba(255, 255, 255, 0.5) transparent;
+    }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   MODAL — Bloqueo de scroll del body y centrado en móvil
+   ═══════════════════════════════════════════════════════════════ */
+
+/* 1. Bloquear scroll del body cuando hay un modal abierto
+      (Bootstrap añade .modal-open, pero lo reforzamos) */
+body.modal-open,
+body:has(.modal.show) {
+    overflow: hidden !important;
+    padding-right: 0 !important;
+    position: fixed;
+    width: 100%;
+    height: 100%;
+}
+
+/* 2. Centrar el modal en móviles con márgenes simétricos */
+@media (max-width: 767px) {
+    .modal,
+    .c-modal {
+        padding: 1rem !important;
+    }
+
+    .modal-dialog,
+    .c-modal__dialog,
+    .modal-dialog.modal-lg,
+    .modal-dialog.modal-sm {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 auto !important;
+    }
+
+    /* Centrar el contenido dentro del modal */
+    .modal-dialog-centered {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        min-height: 100%;
+    }
+
+    .modal-content {
+        width: 100%;
+        max-height: calc(100dvh - 2rem);
+    }
+}
+
+/* 3. En pantallas muy pequeñas, ajustar padding */
+@media (max-width: 375px) {
+    .modal,
+    .c-modal {
+        padding: 0.5rem !important;
+    }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   FLASH TOASTS — Notificaciones flotantes (arriba a la derecha)
+   Se auto-cierran a los 10s (configurable con data-auto-close)
+   ═══════════════════════════════════════════════════════════════ */
+.flash-toast-container {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 3000;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    max-width: min(400px, calc(100vw - 2rem));
+    pointer-events: none;
+}
+
+.flash-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 1rem 1.15rem;
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-lg);
+    border-left: 4px solid currentColor;
+    opacity: 0;
+    transform: translateX(120%);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    pointer-events: auto;
+    font-size: 0.95rem;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.flash-toast.show {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.flash-toast.flash-warning {
+    color: var(--color-warning-strong);
+    background: var(--color-warning-soft);
+    border-left-color: var(--color-warning);
+}
+
+.flash-toast.flash-info {
+    color: var(--color-info-strong);
+    background: var(--color-info-soft);
+    border-left-color: var(--color-info);
+}
+
+.flash-toast.flash-success {
+    color: var(--color-success-strong);
+    background: var(--color-success-soft);
+    border-left-color: var(--color-success);
+}
+
+.flash-toast.flash-danger {
+    color: var(--color-danger-strong);
+    background: var(--color-danger-soft);
+    border-left-color: var(--color-danger);
+}
+
+.flash-toast-icon {
+    font-size: 1.25rem;
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+}
+
+.flash-toast-message {
+    flex: 1;
+    word-break: break-word;
+}
+
+.flash-toast-close {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    opacity: 0.55;
+    cursor: pointer;
+    padding: 0;
+    font-size: 1rem;
+    line-height: 1;
+    margin-left: 0.5rem;
+    flex-shrink: 0;
+    transition: opacity 0.2s ease;
+}
+
+.flash-toast-close:hover {
+    opacity: 1;
+}
+
+@media (max-width: 575.98px) {
+    .flash-toast-container {
+        left: 0.75rem;
+        right: 0.75rem;
+        top: 0.75rem;
+        max-width: none;
+    }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   SIDEBAR AUTO-SCROLL: se activa por JS solo cuando el contenido
+   excede la altura disponible. Evita la barra innecesaria en roles
+   con pocos items (paciente, recepción, médico).
+   ═══════════════════════════════════════════════════════════════ */
+.c-sidebar__nav.no-scroll {
+    overflow-y: hidden;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ESTÁNDAR PREMIUM DE MODALES
+   ═══════════════════════════════════════════════════════════════ */
+
+/* 1. Estructura general del modal */
+.modal-content {
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+    overflow: hidden;
+}
+
+.modal-header {
+    border-bottom: 1px solid var(--color-border-soft);
+    background-color: var(--color-surface);
+    padding: 1.25rem 1.5rem;
+}
+
+.modal-header .modal-title {
+    color: var(--color-secondary);
+    font-weight: var(--font-weight-bold);
+    display: flex;
+    align-items: center;
+}
+
+.modal-body {
+    padding: 2rem 1.5rem;
+}
+
+/* 2. Footer con botones centrados y estandarizados */
+.modal-footer {
+    border-top: 1px solid var(--color-border-soft);
+    background-color: var(--color-surface-muted);
+    padding: 1.25rem 1.5rem;
+    justify-content: center; /* Centra los botones */
+    gap: 1rem; /* Espacio entre botones */
+}
+
+/* Estandarizar el tamaño y forma de los botones del footer */
+.modal-footer .btn {
+    min-width: 140px;
+    border-radius: 8px;
+    font-weight: 600;
+    padding: 0.6rem 1.5rem;
+}
+
+/* 3. Contenedor circular para el ícono del modal */
+.modal-confirm-icon-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    font-size: 2.5rem;
+    margin-bottom: 1.5rem;
+    transition: all 0.3s ease;
+}
+
+/* Colores del ícono según el contexto */
+.modal-confirm-icon-wrapper i,
+.modal-confirm-icon-wrapper i::before {
+    color: inherit !important; /* Forzamos la herencia en el pseudo-elemento de FontAwesome */
+}
+.modal-confirm-icon-wrapper.success {
+    background-color: var(--color-success-soft);
+    color: var(--color-success-strong);
+}
+.modal-confirm-icon-wrapper.danger {
+    background-color: var(--color-danger-soft);
+    color: var(--color-danger-strong);
+}
+.modal-confirm-icon-wrapper.warning {
+    background-color: var(--color-warning-soft);
+    color: var(--color-warning-strong);
+}
+.modal-confirm-icon-wrapper.info {
+    background-color: var(--color-info-soft);
+    color: var(--color-info-strong);
+}
+
+/* Quitar el borde feo de focus al botón de cerrar 'X' */
+.modal-header .btn-close {
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   STAT CARDS PREMIUM — Referencia: reception_dashboard original
+   Aplica SOLO a .stat-card con fondo de color (bg-*). El admin
+   dashboard (tarjetas blancas) NO se ve afectado.
+   ═══════════════════════════════════════════════════════════════ */
+.stat-card.bg-info,
+.stat-card.bg-success,
+.stat-card.bg-warning,
+.stat-card.bg-danger {
+    border: none;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    overflow: hidden;
+    width: 100%;
+    min-height: 7.5rem;
+    display: flex;
+    flex-direction: column;
+}
+.stat-card.bg-info:hover,
+.stat-card.bg-success:hover,
+.stat-card.bg-warning:hover,
+.stat-card.bg-danger:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+}
+.stat-card.bg-info .card-body,
+.stat-card.bg-success .card-body,
+.stat-card.bg-warning .card-body,
+.stat-card.bg-danger .card-body {
+    padding: 1.25rem 1.5rem;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+/* Título con color blanco explícito (como en recepción original) */
+.stat-card.bg-info .card-title,
+.stat-card.bg-success .card-title,
+.stat-card.bg-warning .card-title,
+.stat-card.bg-danger .card-title {
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    margin: 0 0 0.5rem;
+    opacity: 0.95;
+}
+/* Número grande con color blanco */
+.stat-card.bg-info h2,
+.stat-card.bg-success h2,
+.stat-card.bg-warning h2,
+.stat-card.bg-danger h2 {
+    color: #ffffff;
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1;
+    margin: 0;
+}
+/* Iconos con color translúcido (no opacity) */
+.stat-card.bg-info i.fa-3x,
+.stat-card.bg-success i.fa-3x,
+.stat-card.bg-warning i.fa-3x,
+.stat-card.bg-danger i.fa-3x {
+    color: rgba(255, 255, 255, 0.4);
+    flex-shrink: 0;
+}
+
+/* Fondos con gradiente (todas con texto blanco) */
+.stat-card.bg-info {
+    background: linear-gradient(135deg, var(--color-info) 0%, #3aa8c7 100%);
+}
+.stat-card.bg-warning {
+    background: linear-gradient(135deg, var(--color-accent) 0%, #e6b13e 100%);
+}
+.stat-card.bg-success {
+    background: linear-gradient(135deg, var(--color-success) 0%, #449d44 100%);
+}
+.stat-card.bg-danger {
+    background: linear-gradient(135deg, var(--color-danger) 0%, var(--color-danger-strong) 100%);
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   Efecto :active en botones del header
+   Simula "presión" al hacer click para dar feedback táctil.
+   ═══════════════════════════════════════════════════════════════ */
+.header-bar .btn:active,
+.header-bar .btn-toolbar .btn:active {
+    transform: scale(0.96);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   FILTER GRID — Layout de filtros en 3 columnas exactas
+   Evita los problemas de superposición del sistema de 12 columnas
+   con gap. En tablet/móvil se apila verticalmente.
+   ═══════════════════════════════════════════════════════════════ */
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: end;
+    width: 100%;
+}
+
+.filter-grid > div {
+    min-width: 0;
+    width: 100%;
+}
+
+.filter-grid .form-label {
+    display: block;
+    margin-bottom: 0.375rem;
+}
+
+/* Responsive: en tablet y móvil se apila */
+@media (max-width: 1024px) {
+    .filter-grid {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+    }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   FIX SELECT2 EN FILTROS — previene que Select2 mida mal el ancho
+   Si Select2 aplicó un width fijo inline, esto lo limita al padre.
+   ═══════════════════════════════════════════════════════════════ */
+.filter-grid .select2-container {
+    max-width: 100%;
+    min-width: 0;
+    width: 100%;
+}
+
+.filter-grid .select2-container .select2-selection--single {
+    height: var(--size-control-min);
+    min-height: var(--size-control-min);
+}
+
+.filter-grid .select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height: var(--size-control-min);
+    padding-inline: 0.75rem 2rem;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   SELECT2 EN FILTROS — Centrado vertical del texto con flexbox
+   Usa flex en lugar de line-height para que el texto quede
+   centrado exactamente sin importar el alto del control.
+   ═══════════════════════════════════════════════════════════════ */
+.filter-grid .select2-container {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+/* Contenedor principal: flex con altura del control (48px) */
+.filter-grid .select2-container--default .select2-selection--single {
+    height: var(--size-control-min);
+    min-height: var(--size-control-min);
+    display: flex;
+    align-items: center;
+    padding: 0;
+    border: 1px solid #aebdc3;
+    border-radius: var(--radius-sm);
+    background-color: #ffffff;
+}
+
+/* Texto: flex también, sin line-height fijo */
+.filter-grid .select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height: normal;
+    padding: 0 2rem 0 0.75rem;
+    display: flex;
+    align-items: center;
+    flex: 1;
+    height: 100%;
+    color: var(--color-text);
+    font-size: 1rem;
+}
+
+/* Flecha centrada verticalmente */
+.filter-grid .select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 100%;
+    top: 0;
+    right: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+}
+
+/* Focus con el mismo box-shadow verde que el resto */
+.filter-grid .select2-container--default.select2-container--focus .select2-selection--single,
+.filter-grid .select2-container--default.select2-container--open .select2-selection--single {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(26, 147, 111, 0.25);
+    outline: none;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   SELECT2 EN FILTROS — Centrado vertical con line-height exacto
+   Select2 aplica line-height: 1.5 (~24px) por defecto, lo que
+   deja el texto pegado arriba en un contenedor de 48px. Aquí
+   forzamos line-height igual a la altura del control.
+   ═══════════════════════════════════════════════════════════════ */
+.filter-grid .select2-container {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+/* Contenedor principal */
+.filter-grid .select2-container--bootstrap-5 .select2-selection--single {
+    height: var(--size-control-min);
+    min-height: var(--size-control-min);
+    padding: 0;
+    border: 1px solid #aebdc3;
+    border-radius: var(--radius-sm);
+    background-color: #ffffff;
+}
+
+/* Texto: line-height = altura del control - 2px (bordes) */
+.filter-grid .select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered {
+    line-height: calc(var(--size-control-min) - 2px);
+    height: calc(var(--size-control-min) - 2px);
+    padding: 0 2.25rem 0 0.75rem;
+    color: var(--color-text);
+    font-size: 1rem;
+    display: block;
+}
+
+/* Flecha: también centrada */
+.filter-grid .select2-container--bootstrap-5 .select2-selection--single .select2-selection__arrow {
+    height: calc(var(--size-control-min) - 2px);
+    top: 1px;
+    right: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+}
+
+/* Focus verde */
+.filter-grid .select2-container--bootstrap-5.select2-container--focus .select2-selection--single,
+.filter-grid .select2-container--bootstrap-5.select2-container--open .select2-selection--single {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(26, 147, 111, 0.25);
+    outline: none;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   SOMBREADO VERDE — ÚNICO bloque, solo en :active
+   Anula COMPLETAMENTE cualquier box-shadow del user agent y de
+   Bootstrap 5.3 CDN en :focus, :focus-visible y :hover.
+   Solo el :active (botón presionado) tiene halo verde.
+   ═══════════════════════════════════════════════════════════════ */
+
+.btn,
+.btn:focus,
+.btn:focus-visible,
+.btn:hover,
+.btn-primary:focus,
+.btn-primary:focus-visible,
+.btn-primary:hover,
+.btn-secondary:focus,
+.btn-secondary:focus-visible,
+.btn-secondary:hover,
+.btn-success:focus,
+.btn-success:focus-visible,
+.btn-success:hover,
+.btn-warning:focus,
+.btn-warning:focus-visible,
+.btn-warning:hover,
+.btn-danger:focus,
+.btn-danger:focus-visible,
+.btn-danger:hover,
+.btn-outline-primary:focus,
+.btn-outline-primary:focus-visible,
+.btn-outline-primary:hover,
+.btn-outline-secondary:focus,
+.btn-outline-secondary:focus-visible,
+.btn-outline-secondary:hover,
+.btn-outline-success:focus,
+.btn-outline-success:focus-visible,
+.btn-outline-success:hover,
+.btn-outline-danger:focus,
+.btn-outline-danger:focus-visible,
+.btn-outline-danger:hover,
+button:focus,
+button:focus-visible,
+button:hover {
+    outline: none !important;
+    box-shadow: none !important;
+    --bs-btn-focus-box-shadow: none !important;
+    --bs-btn-hover-shadow: none !important;
+    --bs-btn-active-shadow: none !important;
+}
+
+/* SOLO :active tiene halo verde */
+.btn:active,
+.btn.active,
+.btn.show,
+.btn-primary:active,
+.btn-secondary:active,
+.btn-success:active,
+.btn-warning:active,
+.btn-danger:active,
+.btn-outline-primary:active,
+.btn-outline-secondary:active,
+.btn-outline-success:active,
+.btn-outline-danger:active,
+button:active {
+    box-shadow: 0 0 0 3px rgba(26, 147, 111, 0.4) !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   DROPDOWN MENU PREMIUM — Look consistente en TODOS los dropdowns
+   Aplica a: admin_dashboard, admin_medicos, shared_pacientes,
+   y cualquier otro dropdown del sistema. Iconos con color según
+   el tipo de archivo/acción, hover consistente con el tema.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Contenedor del dropdown: sombra suave + borde + radius */
+.dropdown-menu {
+    padding: 0.5rem;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    box-shadow: 0 10px 30px rgba(11, 57, 84, 0.12), 0 2px 6px rgba(11, 57, 84, 0.06);
+    min-width: 14rem;
+    animation: dropdownFadeIn 0.15s ease-out;
+}
+
+@keyframes dropdownFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* Items: más altos, más aire, hover consistente con el resto */
+.dropdown-item {
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    color: var(--color-text);
+    font-size: 0.95rem;
+    font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    text-decoration: none;
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+    background-color: var(--color-primary-soft);
+    color: var(--color-primary-strong);
+    outline: none;
+}
+
+.dropdown-item:active {
+    background-color: rgba(26, 147, 111, 0.2);
+}
+
+/* Iconos dentro de los items: gap fijo y color por tipo */
+.dropdown-item > i {
+    flex: 0 0 1.25rem;
+    width: 1.25rem;
+    text-align: center;
+    font-size: 1rem;
+    margin-inline-end: 0.75rem;
+}
+
+/* Color de los iconos por tipo de archivo/acción */
+.dropdown-item > i.fa-file-pdf,
+.dropdown-item > i.fa-file-pdf-o {
+    color: var(--color-danger);
+}
+
+.dropdown-item > i.fa-file-excel,
+.dropdown-item > i.fa-file-excel-o {
+    color: var(--color-success);
+}
+
+.dropdown-item > i.fa-print {
+    color: var(--color-info);
+}
+
+.dropdown-item > i.fa-download {
+    color: var(--color-primary-strong);
+}
+
+/* Colores variados por tipo de icono de calendario.
+   Cada opción del dropdown "7 días" tendrá su color distintivo.
+   Documentado para mantener coherencia con el design system. */
+.dropdown-item > i.fa-sun {
+    color: #d97706; /* ámbar cálido — representa el día (sol) */
+}
+.dropdown-item > i.fa-calendar-week {
+    color: #2563eb; /* azul — representa la semana */
+}
+.dropdown-item > i.fa-calendar-alt {
+    color: #9333ea; /* violeta — representa el mes/rango amplio */
+}
+.dropdown-item > i.fa-calendar-check {
+    color: var(--color-primary-strong); /* verde — representa el mes actual */
+}
+.dropdown-item > i.fa-calendar-day {
+    color: #0891b2; /* cian — representa el día individual */
+}
+
+.dropdown-item > i.fa-sliders-h {
+    color: #64748b; /* gris pizarra — representa "personalizado" */
+}
+
+/* Hover: los iconos mantienen su color, solo cambia el fondo */
+.dropdown-item:hover > i,
+.dropdown-item:focus > i {
+    filter: brightness(0.95);
+}
+
+/* Separador entre grupos de items */
+.dropdown-divider {
+    margin: 0.35rem 0;
+    border-color: var(--color-border-soft);
+    opacity: 1;
+}
+
+/* Botón trigger (el que abre el dropdown): mantener el foco verde ya definido en .btn-outline-*.show */
+.dropdown-toggle::after {
+    margin-left: 0.5rem;
+    vertical-align: middle;
+}
+
+/* Dropdowns dentro del header-bar: alineación y z-index alto para que no se corten */
+.header-bar .dropdown-menu,
+.btn-toolbar .dropdown-menu {
+    z-index: calc(var(--z-dropdown) + 10);
+}
+
+/* Responsive: en pantallas muy pequeñas, dropdown ocupa todo el ancho */
+@media (max-width: 575.98px) {
+    .dropdown-menu {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   TOAST VERTICAL CENTER — Bootstrap toast con contenido alineado
+   El .toast-body de Bootstrap no centra el contenido verticalmente.
+   Forzamos que icono + texto + botón X estén alineados al centro.
+   Aplica a los toasts creados por showToast() en admin_dashboard.js,
+   doctor_dashboard.js, etc.
+   ═══════════════════════════════════════════════════════════════ */
+.toast .d-flex {
+    align-items: center;
+}
+
+.toast-body {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-height: 0;
+}
+
+.toast-body .fas {
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   BOTONES DE EXPORTAR — Verde sólido con texto blanco
+   Target: cualquier .btn-outline-secondary que contenga fa-download.
+   Aplica a: Exportar (admin_dashboard, admin_medicos, shared_pacientes)
+   Comportamiento:
+   - Base: verde oscuro (#116c50)
+   - Hover: verde medio (#1a936f) - un poco más claro
+   - Click/abierto: verde claro (#2a9d6f) - más claro todavía
+   - Sin box-shadow verde (reemplazado por cambio de color)
+   Nota: :has() ya está en uso en el proyecto (.card:has(.dataTables_wrapper))
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Base: verde sólido oscuro */
+.btn-outline-secondary:has(.fa-download) {
+    background-color: var(--color-primary-strong) !important;
+    color: #ffffff !important;
+    border-color: var(--color-primary-strong) !important;
+    box-shadow: none !important;
+}
+
+/* Hover: verde medio (un poco más claro) */
+.btn-outline-secondary:has(.fa-download):hover {
+    background-color: var(--color-primary) !important;
+    color: #ffffff !important;
+    border-color: var(--color-primary) !important;
+    box-shadow: none !important;
+}
+
+/* Dropdown abierto o botón presionado: verde claro (más claro todavía) */
+.btn-outline-secondary:has(.fa-download).show,
+.btn-outline-secondary:has(.fa-download):active,
+.btn-outline-secondary:has(.fa-download).active {
+    background-color: var(--color-primary-light) !important;
+    color: #ffffff !important;
+    border-color: var(--color-primary-light) !important;
+    box-shadow: none !important;
+}
+
+/* Hover con dropdown abierto: vuelve al medio para feedback */
+.btn-outline-secondary:has(.fa-download).show:hover,
+.btn-outline-secondary:has(.fa-download):active:hover {
+    background-color: var(--color-primary) !important;
+    color: #ffffff !important;
+    border-color: var(--color-primary) !important;
+    box-shadow: none !important;
+}
+
+/* El icono fa-download en blanco para contrastar con el fondo verde */
+.btn-outline-secondary:has(.fa-download) .fa-download {
+    color: #ffffff !important;
+}
+
+/* El caret (▼) del toggle en blanco cuando el botón es sólido */
+
+
+
+/* ═══════════════════════════════════════════════════════════════
+   TOAST CENTRADO VERTICALMENTE
+   Bootstrap no centra el contenido del .toast-body por defecto.
+   Forzamos flex + align-items:center para que icono, texto y X
+   estén perfectamente alineados en el eje vertical.
+   ═══════════════════════════════════════════════════════════════ */
+.toast .d-flex {
+    align-items: center !important;
+}
+
+.toast-body {
+    display: flex !important;
+    align-items: center !important;
+    flex: 1;
+    min-height: 0;
+}
+
+.toast-body .fas {
+    flex-shrink: 0;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   BOTÓN EXPORTAR — Verde sólido con feedback al click
+   Solo aplica a botones que contengan .fa-download (Exportar).
+   El botón "7 días" y otros dropdowns mantienen su diseño blanco.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Base: verde oscuro, texto y caret blancos */
+.btn-outline-secondary:has(.fa-download) {
+    background-color: var(--color-primary-strong) !important;
+    color: #ffffff !important;
+    border-color: var(--color-primary-strong) !important;
+    box-shadow: none !important;
+    transition: background-color 0.15s ease, transform 0.1s ease !important;
+}
+
+.btn-outline-secondary:has(.fa-download) .fa-download {
+    color: #ffffff !important;
+}
+
+/* Hover (sin click): verde medio */
+.btn-outline-secondary:has(.fa-download):hover {
+    background-color: var(--color-primary) !important;
+    color: #ffffff !important;
+    border-color: var(--color-primary) !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+/* Click momentáneo (mantener presionado): verde claro + scale (efecto de presión) */
+.btn-outline-secondary:has(.fa-download):active,
+.btn-outline-secondary:has(.fa-download).active {
+    background-color: #3fb389 !important;
+    color: #ffffff !important;
+    border-color: #3fb389 !important;
+    box-shadow: none !important;
+    transform: scale(0.97) !important;
+}
+
+/* Dropdown abierto: verde claro SIN scale (el botón regresa a su tamaño) */
+.btn-outline-secondary:has(.fa-download).show {
+    background-color: #3fb389 !important;
+    color: #ffffff !important;
+    border-color: #3fb389 !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+/* Hover con dropdown abierto: mantener verde claro sin scale */
+.btn-outline-secondary:has(.fa-download).show:hover {
+    background-color: #3fb389 !important;
+    color: #ffffff !important;
+    border-color: #3fb389 !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+/* Hover con :active (manteniendo presionado): mantener scale */
+.btn-outline-secondary:has(.fa-download):active:hover {
+    transform: scale(0.97) !important;
+}
+
+/* Anular el sombreado global de :active en botones de exportar */
+.btn:has(.fa-download):active,
+.btn:has(.fa-download).active,
+.btn:has(.fa-download).show {
+    box-shadow: none !important;
+}
+
+/* ─── Dropdowns NO-export: mantener diseño claro original ─── */
+/* Dropdowns NO-export (7 días, etc.): mantener blanco con letras verdes.
+   Solo se añade un anillo verde POR FUERA, sin pintar el fondo. */
+.btn-outline-secondary.show,
+.btn-outline-primary.show,
+.btn-outline-success.show,
+.btn-outline-danger.show,
+.btn-outline-warning.show,
+.btn-outline-info.show,
+.btn-outline-secondary.show:hover,
+.btn-outline-primary.show:hover,
+.btn-outline-success.show:hover,
+.btn-outline-danger.show:hover,
+.btn-outline-warning.show:hover,
+.btn-outline-info.show:hover {
+    background-color: #ffffff !important;
+    border-color: var(--color-primary) !important;
+    color: var(--color-primary-strong) !important;
+    box-shadow: 0 0 0 3px rgba(26, 147, 111, 0.35) !important;
+}

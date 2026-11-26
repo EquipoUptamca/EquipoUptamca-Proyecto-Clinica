@@ -1,0 +1,176 @@
+{% extends 'base_public.html' %}
+{% block title %}FAQ | MedAsistencia{% endblock %}
+{% block meta_extra %}
+    <meta name="description" content="Preguntas Frecuentes - MedAsistencia - Centro Médico Docente El Paso" />
+    <meta name="keywords" content="preguntas frecuentes, FAQ, ayuda médica, soporte">
+    <meta name="author" content="Centro Médico Docente El Paso">
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/chatbot.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/public_index.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/public_faq.css') }}">
+{% endblock %}
+
+{% block body %}
+  {% include 'partials/_public_header.html' %}
+  
+  <main class="container" style="padding: 4rem 0; min-height: 70vh;">
+    <section class="faq-content">
+      <h1 class="section-title" style="margin-bottom: 2rem; animation: fadeInUp 0.8s ease-out;">Preguntas Frecuentes</h1>
+      
+      <div class="faq-accordion">
+        <div class="faq-accordion-item">
+          <button class="faq-accordion-header">
+            <span>¿Cómo puedo registrarme en MedAsistencia?</span>
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-accordion-content">
+            <p>Puede registrarse haciendo clic en el botón "Registrarse" en la página principal y completando el formulario con sus datos profesionales. El proceso incluye:</p>
+            <ul style="margin: 1rem 0; padding-left: 1.5rem;">
+              <li>Verificación de credenciales médicas</li>
+              <li>Configuración de perfil profesional</li>
+              <li>Activación de cuenta por administrador</li>
+              <li>Capacitación inicial opcional</li>
+            </ul>
+            <img src="{{ url_for('static', filename='img/register.png') }}" alt="Proceso de registro" class="faq-image lazy-load" data-src="{{ url_for('static', filename='img/register.png') }}">
+          </div>
+        </div>
+
+        <div class="faq-accordion-item">
+          <button class="faq-accordion-header">
+            <span>¿Qué tipos de usuarios pueden utilizar la plataforma?</span>
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-accordion-content">
+            <p>La plataforma está diseñada específicamente para profesionales de la salud:</p>
+            <ul style="margin: 1rem 0; padding-left: 1.5rem;">
+              <li><strong>Administradores:</strong> Gestión global del sistema</li>
+              <li><strong>Médicos:</strong> Acceso completo a historiales y citas</li>
+              <li><strong>Recepcion:</strong> Acceso limitado según responsabilidades</li>
+              <li><strong>Paciente:</strong> Ver sus citas</li>
+            </ul>
+            <img src="{{ url_for('static', filename='img/user.png') }}" alt="Tipos de usuario" class="faq-image lazy-load" data-src="{{ url_for('static', filename='img/user.png') }}">
+          </div>
+        </div>
+
+        <div class="faq-accordion-item">
+          <button class="faq-accordion-header">
+            <span>¿Cómo programo una cita médica?</span>
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-accordion-content">
+            <p>El proceso de programación de citas es simple e intuitivo:</p>
+            <ol style="margin: 1rem 0; padding-left: 1.5rem;">
+              <li>Inicie sesión en su cuenta</li>
+              <li>Acceda al módulo "Citas" en el menú principal</li>
+              <li>Seleccione "Nueva Cita"</li>
+              <li>Complete los datos del paciente y tipo de consulta</li>
+              <li>Seleccione fecha y hora disponible</li>
+              <li>Confirme la cita</li>
+            </ol>
+            <img src="{{ url_for('static', filename='img/citas.png') }}" alt="Programación de citas" class="faq-image lazy-load" data-src="{{ url_for('static', filename='img/citas.png') }}">
+          </div>
+        </div>
+
+        <div class="faq-accordion-item">
+          <button class="faq-accordion-header">
+            <span>¿Es segura la información médica de los pacientes?</span>
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-accordion-content">
+            <p><strong>Sí, la seguridad es nuestra máxima prioridad.</strong> Implementamos:</p>
+            <ul style="margin: 1rem 0; padding-left: 1.5rem;">
+              <li>Control de acceso estricto por roles (Médico, Recepción, Paciente)</li>
+              <li>Contraseñas encriptadas mediante hash seguro</li>
+              <li>Sesiones protegidas con cookies HttpOnly</li>
+              <li>Registro de actividad y trazabilidad de acciones</li>
+            </ul>
+            <p>Toda la información se almacena de forma local en los servidores del centro médico, bajo su propio control y responsabilidad.</p>
+          </div>
+        </div>
+
+        <div class="faq-accordion-item">
+          <button class="faq-accordion-header">
+            <span>¿Qué sucede si tengo problemas técnicos?</span>
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-accordion-content">
+            <p>Contamos con un equipo de soporte técnico especializado disponible:</p>
+            <ul style="margin: 1rem 0; padding-left: 1.5rem;">
+              <li><strong>Soporte por chat:</strong> Disponible 24/7 en la plataforma</li>
+              <li><strong>Teléfono:</strong> +58 424-263-7306 (Lunes a Viernes 8:00-18:00)</li>
+              <li><strong>Email:</strong> soporte@medasistencia.com</li>
+              <li><strong>Documentación:</strong> Manuales y tutoriales disponibles</li>
+            </ul>
+            <p>El tiempo promedio de respuesta para problemas críticos es menor a 2 horas.</p>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="support-cta">
+        <h3>¿No encontraste tu respuesta?</h3>
+        <p>Nuestro equipo de soporte está listo para ayudarte personalmente</p>
+        <div class="mt-3">
+          <button type="button" class="btn btn-support-contact" id="btn-contact-support">
+            <i class="fas fa-headset" aria-hidden="true"></i> Contactar Soporte
+          </button>
+        </div>
+      </div>
+      
+    </section>
+  </main>
+  
+  {% include 'partials/_public_footer.html' %}
+  {% include 'partials/_live_chat_modal.html' %}
+  {% include 'partials/_chatbot_widget.html' %}
+  <script src="{{ url_for('static', filename='js/public_index.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/public_chatbot.js') }}"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const accordionItems = document.querySelectorAll('.faq-accordion-item');
+
+      accordionItems.forEach(item => {
+        const header = item.querySelector('.faq-accordion-header');
+        const content = item.querySelector('.faq-accordion-content');
+        const icon = header.querySelector('.faq-icon');
+
+        header.addEventListener('click', () => {
+          const isActive = item.classList.contains('active');
+          
+          // Cierra todos los items
+          accordionItems.forEach(otherItem => {
+            otherItem.classList.remove('active');
+            otherItem.querySelector('.faq-accordion-content').style.maxHeight = null;
+            otherItem.querySelector('.faq-icon').textContent = '+';
+          });
+
+          // Si no estaba activo, ábrelo
+          if (!isActive) {
+            item.classList.add('active');
+            content.style.maxHeight = content.scrollHeight + 'px';
+            icon.textContent = '×';
+          }
+        });
+      });
+
+      // Lazy loading para imágenes FAQ
+      const faqImages = document.querySelectorAll('.faq-image.lazy-load');
+      const imageObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const img = entry.target;
+            if (img.dataset.src) {
+              img.src = img.dataset.src;
+            }
+            img.classList.remove('lazy-load');
+            imageObserver.unobserve(img);
+          }
+        });
+      });
+      
+      faqImages.forEach(img => imageObserver.observe(img));
+    });
+  </script>
+{% endblock %}

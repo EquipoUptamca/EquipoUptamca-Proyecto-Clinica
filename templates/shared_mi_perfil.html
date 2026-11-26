@@ -1,0 +1,85 @@
+{% extends 'base_private.html' %}
+
+{% block title %}Mi_perfil | MedAsistencia{% endblock %}
+
+{% block content %}
+
+<div class="header-bar">
+<h1 class="h2"><i class="fas fa-user-cog me-2 text-success"></i> Mi Perfil</h1>
+</div>
+<div class="container-fluid py-4">
+<div id="notification-container"></div>
+<div class="row g-4">
+<!-- Formulario de Información Personal -->
+<div class="col-lg-7">
+<div class="card">
+<div class="card-header">
+<h5 class="mb-0"><i class="fas fa-id-card me-2"></i> Información Personal</h5>
+</div>
+<div class="card-body">
+<form id="profileForm" novalidate="">
+<div class="mb-3">
+<label class="form-label" for="nombre_completo">Nombre Completo</label>
+<input class="form-control" id="nombre_completo" required="" type="text"/>
+<div class="invalid-feedback">Su nombre es requerido.</div>
+</div>
+<div class="mb-3">
+<label class="form-label" for="cedula">Cédula</label>
+<input class="form-control" disabled="" id="cedula" type="text"/>
+</div>
+<div class="mb-3">
+<label class="form-label" for="email">Correo Electrónico</label>
+<input class="form-control" id="email" required="" type="email"/>
+<div class="invalid-feedback">Por favor, ingrese un correo válido.</div>
+</div>
+<div class="mb-3">
+<label class="form-label" for="telefono">Teléfono</label>
+<input class="form-control" id="telefono" type="tel"/>
+</div>
+<button class="btn btn-primary w-100" type="submit">
+<span aria-hidden="true" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                                        Guardar Cambios
+                                    </button>
+</form>
+</div>
+</div>
+</div>
+<!-- Formulario de Cambio de Contraseña -->
+<div class="col-lg-5">
+<div class="card">
+<div class="card-header">
+<h5 class="mb-0"><i class="fas fa-key me-2"></i> Cambiar Contraseña</h5>
+</div>
+<div class="card-body">
+<form id="passwordForm" novalidate="">
+<div class="mb-3">
+<label class="form-label" for="current_password">Contraseña Actual</label>
+<input class="form-control" id="current_password" required="" type="password"/>
+<div class="invalid-feedback">La contraseña actual es requerida.</div>
+</div>
+<div class="mb-3">
+<label class="form-label" for="new_password">Nueva Contraseña</label>
+<input class="form-control" id="new_password" minlength="8" required="" type="password"/>
+<div class="invalid-feedback">La nueva contraseña debe tener al menos 8 caracteres.</div>
+</div>
+<div class="mb-3">
+<label class="form-label" for="confirm_password">Confirmar Nueva Contraseña</label>
+<input class="form-control" id="confirm_password" required="" type="password"/>
+<div class="invalid-feedback">Las contraseñas no coinciden.</div>
+</div>
+<button class="btn btn-success w-100" type="submit">
+<span aria-hidden="true" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                                        Actualizar Contraseña
+                                    </button>
+</form>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+{% endblock %}
+
+{% block page_scripts %}
+    <script src="{{ url_for('static', filename='js/shared_mi_perfil.js') }}"></script>
+{% endblock %}

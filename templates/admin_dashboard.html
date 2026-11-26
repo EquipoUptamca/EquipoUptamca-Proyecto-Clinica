@@ -1,0 +1,231 @@
+{% extends 'base_private.html' %}
+
+{% block title %}Inicio | MedAsistencia{% endblock %}
+
+{% block page_css %}
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   DASHBOARD ADMIN - STATS CON GRID PROPIO
+   ═══════════════════════════════════════════════════════════════ */
+#stats-container.row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0;
+}
+#stats-container > * {
+    grid-column: auto;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    padding: 0;
+}
+@media (min-width: 1025px) {
+    #stats-container.row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* Altura uniforme y Efectos Hover/Click */
+#stats-container .stat-card {
+    width: 100%;
+    height: 100%;
+    min-height: 8.5rem; /* Aumentamos la altura base para acomodar el texto más grande */
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    cursor: pointer;
+}
+#stats-container .stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-md);
+}
+#stats-container .stat-card:active {
+    transform: translateY(0) scale(0.96);
+    box-shadow: var(--shadow-sm);
+}
+
+/* Tamaños de texto aumentados 25% */
+#stats-container .stat-card-body {
+    padding: 0.75rem 0.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+#stats-container .count {
+    font-size: 2.5rem; /* Aumentado */
+    line-height: 1.1;
+    margin-top: 0.25rem;
+    margin-bottom: 0.25rem;
+}
+#stats-container .label {
+    font-size: 1.4rem; /* Aumentado 25% (antes 1.1rem) */
+    line-height: 1.2;
+    font-weight: 500;
+    margin-top: 0.5rem;
+}
+#stats-container .stat-icon {
+    font-size: 2.5em; /* Ajustado */
+    margin-bottom: 0.5rem;
+}
+#stats-container .stat-card .card-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100%;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="header-bar">
+    <h1 class="h2">
+        <i class="fas fa-home me-2 text-success"></i> Inicio
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group">
+            <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fas fa-download me-1"></i> Exportar
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="#" id="exportChartsPdfBtn"><i class="fas fa-file-pdf me-2"></i> Exportar Gráficos a PDF</a></li>
+            </ul>
+        </div>
+
+        <div class="btn-group ms-2">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" id="dateFilterBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fas fa-calendar me-1"></i> <span id="dateFilterLabel">7 días</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item date-preset" href="#" data-preset="today"><i class="fas fa-sun me-2"></i>Hoy</a></li>
+                <li><a class="dropdown-item date-preset" href="#" data-preset="7d"><i class="fas fa-calendar-week me-2"></i>Últimos 7 días</a></li>
+                <li><a class="dropdown-item date-preset" href="#" data-preset="30d"><i class="fas fa-calendar-alt me-2"></i>Últimos 30 días</a></li>
+                <li><a class="dropdown-item date-preset" href="#" data-preset="month"><i class="fas fa-calendar-check me-2"></i>Este mes</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item date-preset" href="#" data-preset="custom"><i class="fas fa-sliders-h me-2"></i>Personalizado...</a></li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Alertas -->
+<div class="alert alert-warning alert-dismissible fade show" role="alert" id="notificationAlert" style="display: none;">
+    <strong><i class="fas fa-exclamation-circle me-2"></i>Notificación:</strong>
+    <span id="notificationText"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+
+<!-- Stats Cards -->
+<div class="row g-4 justify-content-center" id="stats-container"></div>
+
+<!-- Gráfico de Citas -->
+<div class="row mt-4 g-4 fade-in">
+    <div class="col-lg-7">
+        <div class="card table-card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+                <h5 class="mb-0 me-3"><i class="fas fa-chart-bar me-2"></i>Rendimiento de Citas</h5>
+                <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-3 mt-2 mt-md-0">
+                    <div class="date-picker-group">
+                        <label for="chartDateFrom" class="date-picker-label">Desde:</label>
+                        <div class="date-input-wrapper">
+                            <input type="text" id="chartDateFrom" class="date-picker-input" placeholder="AAAA-MM-DD">
+                            <i class="fas fa-calendar-alt date-picker-icon"></i>
+                        </div>
+                    </div>
+                    <div class="date-picker-group">
+                        <label for="chartDateTo" class="date-picker-label">Hasta:</label>
+                        <div class="date-input-wrapper">
+                            <input type="text" id="chartDateTo" class="date-picker-input" placeholder="AAAA-MM-DD">
+                            <i class="fas fa-calendar-alt date-picker-icon"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body" style="height: 260px;">
+                <canvas id="appointmentsChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card table-card h-100">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Citas por Estado</h5>
+            </div>
+            <div class="card-body d-flex justify-content-center align-items-center" style="height: 260px;">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Próximas Citas -->
+<div class="row mt-4 g-4 fade-in">
+    <div class="col-lg-12">
+        <div class="card table-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-calendar me-2"></i>Próximas Citas</h5>
+                <a href="/citas" class="btn btn-sm btn-outline-secondary">Ver todas</a>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover" id="upcoming-appointments">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Paciente</th>
+                                <th>Médico</th>
+                                <th>Fecha/Hora</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Resúmenes -->
+<div class="row mt-4 g-4 fade-in">
+    <div class="col-lg-7">
+        <div class="card table-card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Resumen del Sistema</h5>
+            </div>
+            <div class="card-body">
+                <div id="system-summary"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card table-card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-history me-2"></i>Actividad Reciente</h5>
+            </div>
+            <div class="card-body" id="recent-activity" style="max-height: 300px; overflow-y: auto;">
+                <p class="text-muted text-center mt-3">No hay actividad reciente para mostrar.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/admin_dashboard.js') }}"></script>
+<script>
+    initChatbot({
+        role: 'admin',
+        suggestions: [
+            '¿Cómo creo un nuevo usuario?',
+            'Gestionar perfiles de médicos',
+            'Ver la lista de pacientes',
+            '¿Dónde gestiono los horarios?',
+            'Ver estadísticas del sistema',
+            'Necesito ayuda con la plataforma'
+        ],
+        features: { userSearch: true }
+    });
+</script>
+{% endblock %}

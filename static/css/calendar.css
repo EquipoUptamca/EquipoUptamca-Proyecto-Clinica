@@ -1,0 +1,516 @@
+/* ═══════════════════════════════════════════════════════════════
+   calendar.css — Estilos globales para Flatpickr y sus inputs
+   ═══════════════════════════════════════════════════════════════ */
+
+/* --- Contenedores de fecha personalizados (Píldora) --- */
+.date-picker-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.date-picker-label {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-secondary);
+    margin: 0;
+    white-space: nowrap;
+}
+
+.date-input-wrapper {
+    display: flex;
+    align-items: center;
+    background: #ffffff;
+    border: 1px solid #aebdc3;
+    border-radius: var(--radius-sm);
+    padding: 0 0.75rem;
+    width: 100%;
+    min-height: var(--size-control-min);
+    height: var(--size-control-min);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.date-input-wrapper:focus-within {
+    border-color: var(--color-primary);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(26, 147, 111, 0.25);
+}
+
+/* Selector con especificidad suficiente para ganarle a app.css sin !important */
+.date-input-wrapper input.date-picker-input {
+    flex: 1;
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-size: 1rem;
+    text-align: center;
+    outline: none;
+    color: var(--color-text);
+    font-family: var(--font-family-base);
+    box-shadow: none;
+}
+
+.date-picker-icon {
+    margin-left: 0.25rem;
+    color: var(--color-text-muted);
+    pointer-events: none;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+/* --- Overrides de Flatpickr (Tema MedAsistencia) --- */
+.flatpickr-calendar {
+    font-family: var(--font-family-base);
+    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+/* Corregir el rompimiento visual que causaba app.css */
+.flatpickr-calendar select.flatpickr-monthDropdown-months,
+.flatpickr-calendar .numInputWrapper input {
+    min-height: auto;
+    height: auto;
+    padding: 0 2px;
+    border: none;
+    background: transparent;
+    font-size: inherit;
+    box-shadow: none;
+}
+
+/* Color de los días seleccionados */
+.flatpickr-day.selected, 
+.flatpickr-day.startRange, 
+.flatpickr-day.endRange, 
+.flatpickr-day.selected.inRange, 
+.flatpickr-day.startRange.inRange, 
+.flatpickr-day.endRange.inRange, 
+.flatpickr-day.selected:focus, 
+.flatpickr-day.startRange:focus, 
+.flatpickr-day.endRange:focus, 
+.flatpickr-day.selected:hover, 
+.flatpickr-day.startRange:hover, 
+.flatpickr-day.endRange:hover {
+    background: var(--color-primary-strong);
+    border-color: var(--color-primary-strong);
+}
+
+.flatpickr-day.today {
+    border-color: var(--color-primary-strong);
+}
+
+.flatpickr-months .flatpickr-prev-month:hover svg, 
+.flatpickr-months .flatpickr-next-month:hover svg {
+    fill: var(--color-primary-strong);
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   FULLCALENDAR 5.11 — Tema MedAsistencia (ÚNICO bloque)
+   - Grid responsive con table-layout: fixed
+   - Badge con position:absolute (no agranda las celdas)
+   - Celdas con altura fija uniforme
+   ═══════════════════════════════════════════════════════════════ */
+
+.fc {
+    --fc-border-color: #a6aaac;  
+    /* Color unificado para días fuera del mes (10% más oscuro que #82888e) */
+    --fc-other-day-color: #8e939b;
+/* 25% más oscuro que #dee2e6 */
+    --fc-page-bg-color: #ffffff;
+    --fc-neutral-bg-color: var(--color-surface-muted);
+    --fc-today-bg-color: transparent;
+    /* Botones: forzar tema verde (FC usa azul por defecto) */
+    --fc-button-bg-color: #ffffff;
+    --fc-button-border-color: var(--color-border);
+    --fc-button-text-color: var(--color-secondary);
+    --fc-button-hover-bg-color: var(--color-primary-soft);
+    --fc-button-hover-border-color: var(--color-primary);
+    --fc-button-hover-text-color: var(--color-primary-strong);
+    --fc-button-active-bg-color: var(--color-primary);
+    --fc-button-active-border-color: var(--color-primary);
+    --fc-button-active-text-color: #ffffff;
+    font-family: var(--font-family-base);
+}
+
+#calendar, .fc {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+/* ─── Toolbar ─── */
+.fc .fc-toolbar { flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+.fc .fc-toolbar-title {
+    color: var(--color-secondary);
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+.fc .fc-button {
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.4rem 0.7rem;
+    box-shadow: none;
+    text-transform: capitalize;
+}
+.fc .fc-button:focus { box-shadow: 0 0 0 3px rgba(26, 147, 111, 0.25); outline: none; }
+
+/* ─── Scrollgrid: layout fijo forzado ─── */
+/* El card es el contenedor visual (borde + radio + shadow).
+   El scrollgrid queda sin chrome propio para evitar doble borde
+   y artefactos en las esquinas por doble border-radius. */
+.fc-theme-standard .fc-scrollgrid {
+    width: 100%;
+    max-width: 100%;
+    border: 1px solid #a6aaac;  /* 25% más oscuro que #dee2e6 */
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: #ffffff;
+    table-layout: fixed;
+}
+
+.fc .fc-scrollgrid-liquid {
+    width: 100%;
+}
+
+/* Forzar 100% + fixed en TODAS las tablas internas de FullCalendar */
+/* FullCalendar inyecta width inline a estas tablas al renderizar.
+   Sin !important, el inline style gana y rompe el responsive.
+   Aquí SÍ se justifica el !important. */
+.fc table,
+.fc .fc-scrollgrid-sync-table,
+.fc .fc-daygrid-body,
+.fc .fc-daygrid-body-natural {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed;
+}
+
+/* Celdas: eliminar max-height (dejar que height:auto del JS mande) */
+.fc .fc-daygrid-day {
+    height: 60px;
+    min-height: 60px;
+}
+
+/* Anular min-widths internos que FC inyecta */
+.fc .fc-scrollgrid-sync-inner,
+.fc .fc-scrollgrid-shrink,
+.fc .fc-scrollgrid-shrink-frame,
+.fc .fc-daygrid-day,
+.fc .fc-col-header-cell,
+.fc .fc-scrollgrid-section > td,
+.fc .fc-scrollgrid-section > th {
+    min-width: 0;
+    max-width: none;
+}
+
+.fc-theme-standard td,
+.fc-theme-standard th {
+    border-color: var(--fc-border-color, #a6aaac);     /* #dee2e6, más oscuro que el header */
+}
+
+/* ─── Cabecera LUN-DOM ─── */
+.fc .fc-col-header-cell {
+    background: var(--color-surface-muted);
+    padding: 0.4rem 0.15rem;
+}
+.fc .fc-col-header-cell-cushion {
+    color: var(--color-secondary);
+    font-weight: 700;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    text-decoration: none;
+}
+
+/* ─── Celdas: altura FIJA (no crece con badge) + position relative ─── */
+.fc .fc-daygrid-day {
+    background: #ffffff;
+    position: relative;
+    height: 60px;
+    min-height: 60px;
+}
+.fc .fc-daygrid-day-frame {
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    position: relative;
+}
+.fc .fc-daygrid-day-top {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 2px;
+    z-index: 2;
+}
+.fc .fc-daygrid-day-number {
+    color: var(--color-secondary);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+
+
+/* ─── HOY: círculo verde en el número ─── */
+.fc .fc-daygrid-day.fc-day-today { background: #ffffff; }
+.fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+    background: var(--color-primary-strong);
+    color: #ffffff;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    line-height: 1;
+    box-shadow: 0 2px 6px rgba(17, 108, 80, 0.4);
+}
+
+/* ─── Badge con position:absolute (NO ocupa espacio en el flujo) ─── */
+.day-citas-badge {
+    position: absolute;
+    top: 55%;
+    left: 4px;
+    right: 4px;
+    transform: translateY(-50%);
+    padding: 0.1rem 0.2rem;
+    background: var(--color-primary-strong);
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.6rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    line-height: 1.1;
+    box-shadow: 0 1px 2px rgba(17, 108, 80, 0.3);
+    z-index: 5;
+}
+.day-citas-badge:hover { background: var(--color-primary); }
+
+/* ─── Ocultar eventos nativos en vista mensual ─── */
+.fc-daygrid-event-harness { display: none !important; }
+
+/* ─── Modal items ─── */
+.cita-dia-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-sm);
+    margin-bottom: 0.5rem;
+    background: #f8f9fa;
+    border-left: 3px solid var(--color-primary);
+    cursor: pointer;
+    transition: background-color 0.15s;
+}
+.cita-dia-item:hover { background: var(--color-primary-soft); }
+.cita-dia-hora { min-width: 75px; font-weight: 700; color: var(--color-secondary); font-size: 0.9rem; }
+.cita-dia-paciente { font-weight: 600; color: var(--color-secondary); font-size: 0.95rem; }
+
+/* ─── Vistas tiempo ─── */
+.fc .fc-timegrid-event {
+    background: var(--color-primary-soft);
+    border-left: 3px solid var(--color-primary);
+    border-radius: var(--radius-sm);
+    padding: 0.25rem 0.4rem;
+    color: var(--color-primary-strong);
+    font-weight: 600;
+    font-size: 0.8rem;
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 767px) {
+    .fc .fc-toolbar { flex-direction: column; align-items: stretch; gap: 0.5rem; }
+    .fc .fc-toolbar-chunk { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.25rem; }
+    .fc .fc-toolbar-title { font-size: 1rem; text-align: center; }
+    .fc .fc-button { padding: 0.3rem 0.5rem; font-size: 0.75rem; }
+    .fc .fc-daygrid-day { height: 50px; min-height: 50px; max-height: 50px; }
+    .fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number { width: 20px; height: 20px; font-size: 0.75rem; }
+    .day-citas-badge { font-size: 0.55rem; left: 2px; right: 2px; padding: 0.1rem 0.15rem; }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   Limpieza de bordes externos del grid
+   Evita el "doble borde" en el borde derecho e inferior donde
+   la celda + el card suman 2px de gris en lugar de 1px.
+   ═══════════════════════════════════════════════════════════════ */
+.fc-theme-standard td:last-child,
+.fc-theme-standard th:last-child {
+    border-right: none;
+}
+.fc .fc-scrollgrid-section:last-child > td {
+    border-bottom: none;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   Card del calendario — Shadow simétrico e intencional
+   El shadow-sm por defecto (0 2px 4px) se ve como error porque
+   solo aparece abajo-derecha. Aquí usamos un halo simétrico.
+   ═══════════════════════════════════════════════════════════════ */
+.card:has(#calendar) {
+    box-shadow: 0 0 0 1px var(--color-border-soft), 0 4px 12px rgba(11, 57, 84, 0.06);
+}
+
+
+/* Ocultar badge en días fuera del mes seleccionado */
+.fc-day-other .day-citas-badge {
+    display: none;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   FIX HOVER — FullCalendar 5.11 tiene un bug donde en :hover usa
+   --fc-button-text-color (blanco en botón activo) sobre
+   --fc-button-hover-bg-color (verde claro). Resultado: invisible.
+   Aquí forzamos colores coherentes en TODOS los estados.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Botones NO activos: hover → verde claro con texto verde oscuro */
+.fc .fc-button:not(.fc-button-active):hover,
+.fc .fc-button-primary:not(.fc-button-active):hover {
+    background-color: var(--color-primary-soft) !important;
+    border-color: var(--color-primary) !important;
+    color: var(--color-primary-strong) !important;
+}
+
+/* Botón ACTIVO (Mes por defecto): hover → mismo verde oscuro, texto blanco */
+.fc .fc-button.fc-button-active:hover,
+.fc .fc-button-primary.fc-button-active:hover,
+.fc .fc-button-primary:not(:disabled).fc-button-active:hover {
+    background-color: var(--color-primary) !important;
+    border-color: var(--color-primary) !important;
+    color: #ffffff !important;
+}
+
+/* Focus (teclado o click): halo verde suave, sin cambiar el fondo */
+.fc .fc-button:focus,
+.fc .fc-button:focus-visible {
+    outline: none !important;
+    box-shadow: 0 0 0 3px rgba(26, 147, 111, 0.25) !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   BOTONES DEL TOOLBAR — Todos los estados definidos explícitamente
+   FullCalendar 5.11 con Bootstrap tiene conflictos de especificidad
+   y el navegador aplica su gris azulado por defecto. Forzamos
+   todos los estados con colores coherentes con el tema verde.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Estado base (inactivo): blanco puro, texto verde oscuro */
+.fc .fc-button,
+.fc .fc-button-primary {
+    background-color: #ffffff !important;
+    border: 1px solid var(--color-border) !important;
+    color: var(--color-secondary) !important;
+    box-shadow: none !important;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s !important;
+}
+
+/* Hover: verde muy claro + texto verde oscuro */
+.fc .fc-button:not(.fc-button-active):hover,
+.fc .fc-button-primary:not(.fc-button-active):hover {
+    background-color: var(--color-primary-soft) !important;
+    border-color: var(--color-primary) !important;
+    color: var(--color-primary-strong) !important;
+}
+
+/* :active y :focus (efecto post-click): verde claro con aro suave */
+.fc .fc-button:active,
+.fc .fc-button-primary:active,
+.fc .fc-button:focus,
+.fc .fc-button-primary:focus,
+.fc .fc-button:focus-visible,
+.fc .fc-button-primary:focus-visible {
+    background-color: var(--color-primary-soft) !important;
+    border-color: var(--color-primary) !important;
+    color: var(--color-primary-strong) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px rgba(26, 147, 111, 0.25) !important;
+}
+
+/* Activo (vista actual): verde intenso, texto blanco */
+.fc .fc-button.fc-button-active,
+.fc .fc-button-primary.fc-button-active,
+.fc .fc-button-primary:not(:disabled).fc-button-active {
+    background-color: var(--color-primary) !important;
+    border-color: var(--color-primary) !important;
+    color: #ffffff !important;
+}
+
+/* Activo en hover/active: mismo verde intenso, sin parpadeo */
+.fc .fc-button.fc-button-active:hover,
+.fc .fc-button-primary.fc-button-active:hover,
+.fc .fc-button.fc-button-active:active,
+.fc .fc-button-primary.fc-button-active:active,
+.fc .fc-button.fc-button-active:focus,
+.fc .fc-button-primary.fc-button-active:focus {
+    background-color: var(--color-primary-strong) !important;
+    border-color: var(--color-primary-strong) !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 0 3px rgba(26, 147, 111, 0.25) !important;
+}
+
+/* Anular explícitamente el gris por defecto de Bootstrap */
+.fc .fc-button-primary:not(:disabled):not(.fc-button-active) {
+    background-color: #ffffff !important;
+    color: var(--color-secondary) !important;
+}
+
+/* Iconos (flechas prev/next) sin herencia rara */
+.fc .fc-icon {
+    color: inherit !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CABECERA LUN-MAR-DOM — Gris más oscuro para contraste
+   ═══════════════════════════════════════════════════════════════ */
+.fc .fc-col-header-cell,
+.fc-theme-standard th.fc-col-header-cell,
+.fc .fc-scrollgrid-section-header th {
+    background-color: var(--color-border) !important;  /* #dee2e6 — header original */
+    color: var(--color-secondary) !important;
+    font-weight: 700 !important;
+}
+
+.fc .fc-col-header-cell-cushion {
+    color: var(--color-secondary) !important;
+    font-weight: 700 !important;
+    font-size: 0.75rem !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   DÍAS FUERA DEL MES — Color y opacity unificados
+   FullCalendar 5.11 aplica opacity 0.3 al .fc-daygrid-day-top de
+   días fuera del mes con especificidad 0,3,0. Nuestro selector
+   0,4,0 gana por cascada natural (sin !important).
+   ═══════════════════════════════════════════════════════════════ */
+
+.fc .fc-daygrid-day.fc-day-other .fc-daygrid-day-top .fc-daygrid-day-number {
+    color: var(--fc-other-day-color, #757a80);
+    font-weight: 500;
+    opacity: 1;
+    filter: none;
+}
+
+.fc .fc-daygrid-day.fc-day-other .fc-daygrid-day-top {
+    opacity: 1;
+    filter: none;
+}
+
+.fc .fc-daygrid-day.fc-day-other .fc-daygrid-day-frame {
+    opacity: 1;
+    filter: none;
+}

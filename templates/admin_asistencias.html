@@ -1,0 +1,96 @@
+{% extends 'base_private.html' %}
+
+{% block title %}Asistencias | MedAsistencia{% endblock %}
+
+{% block page_css %}
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet"/>
+{% endblock %}
+
+{% block content %}
+    <div class="header-bar">
+        <h1 class="h2"><i class="fas fa-user-clock me-2 text-primary"></i> Gestión de Asistencias</h1>
+    </div>
+
+    <div class="container-fluid py-4">
+        <div id="toast-container" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1100"></div>
+        <p class="text-muted mb-4">Visualiza y gestiona los registros de entrada y salida del personal médico.</p>
+
+        <!-- Filtros -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <h5 class="card-title mb-3"><i class="fas fa-filter me-2"></i>Filtrar Registros</h5>
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label for="filtro-medico" class="form-label">Médico</label>
+                        <select id="filtro-medico" class="form-control" style="width: 100%;"></select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="filtro-fecha-inicio" class="form-label">Fecha de Inicio</label>
+                        <input type="date" id="filtro-fecha-inicio" class="form-control">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="filtro-fecha-fin" class="form-label">Fecha de Fin</label>
+                        <input type="date" id="filtro-fecha-fin" class="form-control">
+                    </div>
+                    <div class="col-md-2">
+                        <button id="btn-filtrar" class="btn btn-primary w-100"><i class="fas fa-search me-1"></i>Filtrar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla -->
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-list-alt me-2"></i>Registros de Asistencia</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th><th>Médico</th><th>Fecha</th><th>Hora Entrada</th><th>Hora Salida</th><th>Estado</th><th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-asistencias-body">
+                            <tr><td colspan="7" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Salida -->
+    <div class="modal fade" id="salidaModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-clock me-2"></i>Registrar Hora de Salida</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Confirmar registro de salida para el médico <strong id="medico-salida-nombre"></strong>.</p>
+                    <form id="form-salida">
+                        <input type="hidden" id="id-asistencia-salida">
+                        <div class="mb-3">
+                            <label for="hora-salida-input" class="form-label">Hora de Salida</label>
+                            <input type="time" class="form-control" id="hora-salida-input" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="btn-confirmar-salida">Confirmar Salida</button>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block page_scripts %}
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
+    <script src="{{ url_for('static', filename='js/admin_asistencias.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% set role_by_id = {1: 'admin', 2: 'medico', 3: 'recepcion', 4: 'paciente'} %}
+{% set tipo = role_by_id.get(session.get('id_rol'), session.get('tipo_usuario', 'desconocido')) %}
+{% set nombre = session.get('nombre_completo', 'Usuario') %}
+{% set rol_display = {'admin': 'Admin', 'medico': 'Médico', 'recepcion': 'Recepción', 'paciente': 'Paciente'}.get(tipo, tipo | capitalize) %}
+{% set avatar_bg = {'admin': '3498db', 'medico': '27AE60', 'recepcion': 'F39C12', 'paciente': '1E8449'}.get(tipo, '3498db') %}
+
+<div class="sidebar l-sidebar fade-in" id="sidebar">
+    <div class="logo c-sidebar__brand text-center">
+        <i class="fas fa-hospital-alt fa-2x mb-2"></i>
+        <h4 class="text-white">Sistema Clínico</h4>
+    </div>
+    <div class="user-profile c-sidebar__user">
+        <img src="https://ui-avatars.com/api/?name={{ nombre | urlencode }}&background={{ avatar_bg }}&color=fff" alt="Usuario" class="rounded-circle me-2" width="40">
+        <div class="text-white">
+            <strong id="username">{{ nombre }}</strong>
+            <small id="userrole" class="d-block">{{ rol_display }}</small>
+        </div>
+    </div>
+
+    <ul class="c-sidebar__nav">
+        {% if tipo == 'admin' %}
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.admin_dashboard') %}active{% endif %}" href="{{ url_for('views.admin_dashboard') }}"><i class="fas fa-home"></i> <span class="nav-link-text">Inicio</span></a></li>
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.admin_soporte') %}active{% endif %}" href="{{ url_for('views.admin_soporte') }}"><i class="fas fa-headset text-warning"></i> <span class="nav-link-text">Soporte en Vivo</span><span class="badge badge-navy ms-auto badge-circle d-none" id="admin-sidebar-chat-badge">0</span></a></li>
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.pacientes') %}active{% endif %}" href="{{ url_for('views.pacientes') }}"><i class="fas fa-procedures"></i> <span class="nav-link-text">Pacientes</span></a></li>
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.citas') %}active{% endif %}" href="{{ url_for('views.citas') }}"><i class="fas fa-calendar-check"></i> <span class="nav-link-text">Citas</span></a></li>
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.medicos') %}active{% endif %}" href="{{ url_for('views.medicos') }}"><i class="fas fa-user-md"></i> <span class="nav-link-text">Médicos</span></a></li>
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.horarios') %}active{% endif %}" href="{{ url_for('views.horarios') }}"><i class="fas fa-calendar"></i> <span class="nav-link-text">Horarios</span></a></li>
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.asistencias_page') %}active{% endif %}" href="{{ url_for('views.asistencias_page') }}"><i class="fas fa-user-clock"></i> <span class="nav-link-text">Asistencias</span></a></li>
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.users') %}active{% endif %}" href="{{ url_for('views.users') }}"><i class="fas fa-users-cog"></i> <span class="nav-link-text">Usuarios</span></a></li>
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.mi_perfil') %}active{% endif %}" href="{{ url_for('views.mi_perfil') }}"><i class="fas fa-user-circle"></i> <span class="nav-link-text">Mi Perfil</span></a></li>
+
+        {% elif tipo == 'recepcion' %}
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.reception_dashboard') %}active{% endif %}" href="{{ url_for('views.reception_dashboard') }}"><i class="fas fa-tachometer-alt"></i> <span class="nav-link-text">Dashboard</span></a></li>
+            <!-- Chat de Soporte (Dinámico, oculto por defecto) -->
+            <li class="nav-item c-sidebar__item" id="sidebar-chat-li">
+                <a class="nav-link c-sidebar__link" href="#" id="sidebar-chat-link">
+                    <i class="fas fa-comments"></i> 
+                    <span class="nav-link-text">Soporte</span>
+                    <span class="badge bg-danger ms-auto badge-circle d-none" id="sidebar-chat-badge">0</span>
+                </a>
+            </li>
+
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.pacientes') %}active{% endif %}" href="{{ url_for('views.pacientes') }}"><i class="fas fa-user-injured"></i> <span class="nav-link-text">Pacientes</span></a></li>
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.citas') %}active{% endif %}" href="{{ url_for('views.citas') }}"><i class="fas fa-calendar-alt"></i> <span class="nav-link-text">Citas</span></a></li>
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.horarios_recep') %}active{% endif %}" href="{{ url_for('views.horarios_recep') }}"><i class="fas fa-clock"></i> <span class="nav-link-text">Horarios Médicos</span></a></li>
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.directorio_medico_recep') %}active{% endif %}" href="{{ url_for('views.directorio_medico_recep') }}"><i class="fas fa-address-book"></i> <span class="nav-link-text">Directorio Médico</span></a></li>
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.reportes_recepcion') %}active{% endif %}" href="{{ url_for('views.reportes_recepcion') }}"><i class="fas fa-chart-line"></i> <span class="nav-link-text">Reportes</span></a></li>
+            <!-- Mi Perfil al final -->
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.mi_perfil') %}active{% endif %}" href="{{ url_for('views.mi_perfil') }}"><i class="fas fa-user-circle"></i> <span class="nav-link-text">Mi Perfil</span></a></li>
+
+        {% elif tipo == 'medico' %}
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.doctor_dashboard') %}active{% endif %}" href="{{ url_for('views.doctor_dashboard') }}"><i class="fas fa-tachometer-alt"></i> <span class="nav-link-text">Dashboard</span></a></li>
+            <!-- Chat de Soporte (Dinámico, oculto por defecto) -->
+            <li class="nav-item c-sidebar__item" id="sidebar-chat-li">
+                <a class="nav-link c-sidebar__link" href="#" id="sidebar-chat-link">
+                    <i class="fas fa-comments"></i> 
+                    <span class="nav-link-text">Soporte</span>
+                    <span class="badge bg-danger ms-auto badge-circle d-none" id="sidebar-chat-badge">0</span>
+                </a>
+            </li>
+
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == '/mi-horario' %}active{% endif %}" href="/mi-horario"><i class="fas fa-calendar"></i> <span class="nav-link-text">Mis Horarios</span></a></li>
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == '/mis-citas-medico' %}active{% endif %}" href="/mis-citas-medico"><i class="fas fa-calendar-check"></i> <span class="nav-link-text">Mis Citas</span></a></li>
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.perfusiones') %}active{% endif %}" href="{{ url_for('views.perfusiones') }}"><i class="fas fa-capsules"></i> <span class="nav-link-text">Perfusiones</span></a></li>
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.consultas_login') %}active{% endif %}" href="{{ url_for('views.consultas_login') }}"><i class="fas fa-notes-medical"></i> <span class="nav-link-text">Consultas</span></a></li>
+            <!-- Mi Perfil al final -->
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.mi_perfil') %}active{% endif %}" href="{{ url_for('views.mi_perfil') }}"><i class="fas fa-user-circle"></i> <span class="nav-link-text">Mi Perfil</span></a></li>
+
+        {% elif tipo == 'paciente' %}
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.paciente_dashboard') %}active{% endif %}" href="{{ url_for('views.paciente_dashboard') }}"><i class="fas fa-tachometer-alt"></i> <span class="nav-link-text">Dashboard</span></a></li>
+            <!-- Chat de Soporte (Dinámico, oculto por defecto) -->
+            <li class="nav-item c-sidebar__item" id="sidebar-chat-li">
+                <a class="nav-link c-sidebar__link" href="#" id="sidebar-chat-link">
+                    <i class="fas fa-comments"></i> 
+                    <span class="nav-link-text">Soporte</span>
+                    <span class="badge bg-danger ms-auto badge-circle d-none" id="sidebar-chat-badge">0</span>
+                </a>
+            </li>
+
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.mis_citas_paciente') %}active{% endif %}" href="{{ url_for('views.mis_citas_paciente') }}"><i class="fas fa-calendar-check"></i> <span class="nav-link-text">Mis Citas</span></a></li>
+            <!-- Mi Perfil al final -->
+            <li class="nav-item c-sidebar__item"><a class="nav-link c-sidebar__link {% if request.path == url_for('views.mi_perfil') %}active{% endif %}" href="{{ url_for('views.mi_perfil') }}"><i class="fas fa-user-edit"></i> <span class="nav-link-text">Mi Perfil</span></a></li>
+        {% endif %}
+    </ul>
+
+    <div class="c-sidebar__footer">
+        <a class="nav-link c-sidebar__link" href="{{ url_for('views.logout') }}" id="logout-btn">
+            <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
+            <span class="nav-link-text">Cerrar Sesión</span>
+        </a>
+    </div>
+</div>

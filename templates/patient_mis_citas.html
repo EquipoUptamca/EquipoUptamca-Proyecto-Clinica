@@ -1,0 +1,85 @@
+{% extends 'base_private.html' %}
+
+{% block title %}Mis_citas_paciente | MedAsistencia{% endblock %}
+
+{% block page_css %}
+{% endblock %}
+
+{% block content %}
+
+<div class="header-bar">
+<h1 class="h2"><i class="fas fa-calendar-alt me-2 text-success"></i> Historial de Citas</h1>
+</div>
+<div class="container-fluid py-4">
+<!-- Filtros -->
+<div class="card mb-4">
+<div class="card-body">
+<div class="row g-3 align-items-end">
+<div class="col-md-4">
+<label class="form-label" for="dateFrom">Desde</label>
+<input class="form-control" id="dateFrom" type="date"/>
+</div>
+<div class="col-md-4">
+<label class="form-label" for="dateTo">Hasta</label>
+<input class="form-control" id="dateTo" type="date"/>
+</div>
+<div class="col-md-3">
+<label class="form-label" for="statusFilter">Estado</label>
+<select class="form-select" id="statusFilter">
+<option value="">Todos</option>
+<option value="programada">Programada</option>
+<option value="confirmada">Confirmada</option>
+<option value="completada">Completada</option>
+<option value="cancelada">Cancelada</option>
+</select>
+</div>
+<div class="col-md-1">
+<button class="btn btn-outline-secondary w-100" id="clearFiltersBtn" title="Limpiar Filtros">
+<i class="fas fa-times"></i>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Tabla de Citas -->
+<div class="card">
+<div class="card-header">
+<h5 class="mb-0">Mis Citas</h5>
+</div>
+<div class="card-body">
+<div class="table-responsive">
+<table class="table table-hover">
+<thead>
+<tr>
+<th>Fecha</th>
+<th>Hora</th>
+<th>Médico</th>
+<th>Especialidad</th>
+<th>Motivo</th>
+<th>Estado</th>
+</tr>
+</thead>
+<tbody id="appointments-table-body">
+<!-- Las filas se insertarán aquí dinámicamente -->
+</tbody>
+</table>
+</div>
+<div class="text-center py-5" id="loading-indicator">
+<div class="spinner-border text-success" role="status">
+<span class="visually-hidden">Cargando...</span>
+</div>
+<p class="mt-2 text-muted">Cargando historial de citas...</p>
+</div>
+<div class="text-center py-5 d-none" id="no-results">
+<i class="fas fa-folder-open fa-3x text-muted mb-3"></i>
+<p>No se encontraron citas con los filtros seleccionados.</p>
+</div>
+</div>
+</div>
+</div>
+
+{% endblock %}
+
+{% block page_scripts %}
+    <script src="{{ url_for('static', filename='js/patient_mis_citas.js') }}"></script>
+{% endblock %}

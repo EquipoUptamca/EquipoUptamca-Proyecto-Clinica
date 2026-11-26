@@ -1,0 +1,12 @@
+<header class="main-header">
+    <nav class="navbar container">
+      <a href="{{ url_for('views.index') }}" class="navbar-logo" aria-label="Página de inicio de MedAsistencia">
+        <img src="{{ url_for('static', filename='img/Logo.webp') }}" alt="Logo MedAsistencia" class="header-logo">
+        <span>MedAsistencia</span>
+      </a>
+      <div class="navbar-actions">
+        <a href="{{ url_for('views.login_page') }}" class="btn btn-secondary">Iniciar Sesión</a>
+        <a href="{{ url_for('views.register_page') }}" class="btn btn-primary">Registrarse</a>
+      </div>
+    </nav>
+  </header>

@@ -1,0 +1,87 @@
+{% extends 'base_private.html' %}
+
+{% block title %}Mis_citas_medico | MedAsistencia{% endblock %}
+
+{% block page_css %}
+    <link href="{{ url_for('static', filename='css/doctor_mis_citas.css') }}" rel="stylesheet"/>
+{% endblock %}
+
+{% block content %}
+
+<header class="header">
+<h1><i class="fas fa-calendar-check"></i> Mis Citas</h1>
+<div class="header-actions">
+<a class="btn-back" href="/doctor_dashboard">
+<i class="fas fa-arrow-left"></i> Dashboard Médico
+                </a>
+<button class="btn-refresh" id="refresh-btn">
+<i class="fas fa-sync-alt"></i> Actualizar
+                </button>
+</div>
+</header>
+<div class="filters">
+<div class="filter-group">
+<label for="filter-date">Filtrar por fecha:</label>
+<input id="filter-date" type="date"/>
+</div>
+<div class="filter-group">
+<label for="filter-status">Filtrar por estado:</label>
+<select id="filter-status">
+<option value="all">Todos los estados</option>
+<option value="pendiente">Pendientes</option>
+<option value="confirmada">Confirmadas</option>
+<option value="completada">Completadas</option>
+<option value="cancelada">Canceladas</option>
+</select>
+</div>
+<button class="btn-clear" id="clear-filters">Limpiar filtros</button>
+</div>
+<div class="stats">
+<div class="stat-card">
+<div class="stat-icon">
+<i class="fas fa-clock"></i>
+</div>
+<div class="stat-info">
+<h3 id="pending-count">0</h3>
+<p>Pendientes</p>
+</div>
+</div>
+<div class="stat-card">
+<div class="stat-icon">
+<i class="fas fa-check-circle"></i>
+</div>
+<div class="stat-info">
+<h3 id="confirmed-count">0</h3>
+<p>Confirmadas</p>
+</div>
+</div>
+<div class="stat-card">
+<div class="stat-icon">
+<i class="fas fa-calendar-day"></i>
+</div>
+<div class="stat-info">
+<h3 id="today-count">0</h3>
+<p>Para hoy</p>
+</div>
+</div>
+</div>
+<div class="citas-container">
+<div class="loading" id="loading">
+<i class="fas fa-spinner fa-spin"></i> Cargando citas...
+            </div>
+<div class="citas-list" id="citas-list">
+<!-- Las citas se cargarán aquí dinámicamente -->
+</div>
+<div class="pagination-controls hidden" id="pagination-controls"></div>
+<div class="no-citas hidden" id="no-citas">
+<i class="fas fa-calendar-times"></i>
+<h3>No hay citas para mostrar</h3>
+<p>No se encontraron citas con los filtros aplicados.</p>
+</div>
+</div>
+
+{% endblock %}
+
+{% block page_scripts %}
+    <script src="{{ url_for('static', filename='js/doctor_mis_citas.js') }}"></script>
+{% endblock %}

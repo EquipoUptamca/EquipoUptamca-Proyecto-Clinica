@@ -1,0 +1,138 @@
+{% extends 'base_private.html' %}
+
+{% block title %}Soporte en Vivo | MedAsistencia{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <header class="header-bar">
+        <div>
+            <h1><i class="fas fa-headset" aria-hidden="true"></i> Soporte en Vivo</h1>
+            <p class="text-muted mb-0">Atiende las conversaciones iniciadas desde MediBot o la página de preguntas frecuentes.</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-outline-danger" id="admin-blocked-users-btn">
+                <i class="fas fa-user-slash" aria-hidden="true"></i> Usuarios bloqueados
+            </button>
+            <button type="button" class="btn btn-outline-primary" id="admin-chat-refresh">
+                <i class="fas fa-sync-alt" aria-hidden="true"></i> Actualizar
+            </button>
+        </div>
+    </header>
+
+    <div class="row g-3 admin-chat-layout">
+        <section class="col-12 col-lg-4" aria-labelledby="admin-chat-list-title">
+            <div class="card h-100">
+                <div class="card-header d-flex align-items-center justify-content-between">
+                    <h2 id="admin-chat-list-title" class="mb-0">Conversaciones abiertas</h2>
+                    <span class="badge badge-navy badge-circle" id="admin-chat-open-count">0</span>
+                </div>
+                <div class="card-body">
+                    <div id="admin-chat-list" class="d-flex flex-column gap-2" aria-live="polite">
+                        <p class="text-muted mb-0">Cargando conversaciones…</p>
+                    </div>
+                    <div id="admin-chat-list-error" class="alert alert-danger d-none mt-2" role="alert"></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="col-12 col-lg-8" aria-labelledby="admin-chat-window-title">
+            <div class="card h-100">
+                <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div>
+                        <h2 id="admin-chat-window-title" class="mb-0">Conversación</h2>
+                        <p id="admin-chat-subtitle" class="text-muted mb-0">Selecciona una conversación para comenzar.</p>
+                    </div>
+                    <div id="admin-chat-actions" class="d-flex gap-2 d-none">
+                        <button type="button" class="btn btn-success btn-sm" id="admin-chat-resolve">
+                            <i class="fas fa-check" aria-hidden="true"></i> Marcar como Resuelto
+                        </button>
+                        <button type="button" class="btn btn-danger btn-sm" id="admin-chat-spam">
+                            <i class="fas fa-ban" aria-hidden="true"></i> Marcar como Spam
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body admin-chat-body">
+                    <div id="admin-chat-empty" class="text-muted text-center p-4">
+                        <i class="fas fa-comments fa-2x mb-2" aria-hidden="true"></i>
+                        <p class="mb-0">No hay ninguna conversación seleccionada.</p>
+                    </div>
+                    <div id="admin-chat-panel" class="d-none admin-chat-panel">
+                        <div id="admin-chat-messages" class="admin-chat-messages chat-scroll" aria-live="polite" aria-relevant="additions"></div>
+                        <form id="admin-chat-form" class="d-flex gap-2 mt-3 admin-chat-form">
+                            <label class="visually-hidden" for="admin-chat-input">Escribe una respuesta</label>
+                            <input id="admin-chat-input" class="form-control flex-grow-1" type="text" maxlength="2000"
+                                   placeholder="Escribe una respuesta…" autocomplete="off" required>
+                            <button id="admin-chat-send" class="btn btn-primary" type="submit">
+                                <i class="fas fa-paper-plane" aria-hidden="true"></i> Enviar
+                            </button>
+                        </form>
+                    </div>
+                    
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Modal: Usuarios bloqueados -->
+    <div class="modal fade" id="blockedUsersModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-user-slash me-2" aria-hidden="true"></i>Usuarios bloqueados del chat
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted mb-3">
+                        Los usuarios en esta lista no pueden iniciar nuevos chats de soporte.
+                        Al desbloquear, podrán volver a contactarte.
+                    </p>
+                    <div id="blocked-users-list">
+                        <p class="text-muted text-center">Cargando...</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Confirmar acción (Resuelto / Spam) -->
+    <div class="modal fade" id="admin-confirm-modal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header" id="admin-confirm-header">
+                    <h5 class="modal-title" id="admin-confirm-title">
+                        <i class="fas fa-question-circle me-2" aria-hidden="true"></i>Confirmar acción
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body text-center py-4">
+                    <div id="admin-confirm-icon" class="modal-confirm-icon-wrapper warning mx-auto">
+                        <i class="fas fa-question-circle" aria-hidden="true"></i>
+                    </div>
+                    <p id="admin-confirm-message" class="mb-3"></p>
+                    <div id="admin-confirm-details" class="alert alert-warning text-start small d-none">
+                        <i class="fas fa-exclamation-triangle me-2" aria-hidden="true"></i>
+                        <span id="admin-confirm-details-text"></span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1" aria-hidden="true"></i>Cancelar
+                    </button>
+                    <button type="button" class="btn btn-primary" id="admin-confirm-btn">
+                        <i class="fas fa-check me-1" aria-hidden="true"></i>Confirmar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script src="{{ url_for('static', filename='js/admin_soporte.js') }}"></script>
+{% endblock %}
