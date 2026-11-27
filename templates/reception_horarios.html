@@ -25,7 +25,7 @@
 <div class="col-md-9">
 <label class="form-label fw-bold text-dark" for="doctorSelect"><i class="fas fa-user-md me-2"></i>Seleccionar Médico</label>
 <select class="form-select form-select-lg" id="doctorSelect">
-<option value="">-- Seleccione un médico para gestionar sus horarios --</option>
+<option value="">-- Seleccione un médico para ver sus horarios --</option>
 </select>
 </div>
 <div class="col-md-3">
@@ -96,6 +96,10 @@
 {% endblock %}
 
 {% block page_scripts %}
+    <script>
+        window.CAN_EDIT_SCHEDULES = false;
+    </script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script><script src="{{ url_for('static', filename='js/shared_schedules.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="{{ url_for('static', filename='js/shared_schedules.js') }}"></script>
 {% endblock %}

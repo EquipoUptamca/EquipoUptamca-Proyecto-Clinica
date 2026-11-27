@@ -1,81 +1,878 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Consultas | MedAsistencia</title>
-    <link rel="icon" href="{{ url_for('static', filename='img/Logo.webp') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        body { font-family: 'Montserrat', sans-serif; background-color: #eef2f5; }
-        .main-container { display: flex; height: 100vh; overflow: hidden; }
-        .sidebar { width: 380px; background-color: #fff; border-right: 1px solid #dee2e6; display: flex; flex-direction: column; }
-        .content { flex-grow: 1; padding: 2rem; overflow-y: auto; }
-        .sidebar-header { padding: 1.5rem; border-bottom: 1px solid #dee2e6; }
-        .patient-list { overflow-y: auto; flex-grow: 1; }
-        .patient-item { display: flex; align-items: center; padding: 1rem 1.5rem; cursor: pointer; border-bottom: 1px solid #e9ecef; }
-        .patient-item:hover, .patient-item.active { background-color: #e8f8f5; }
-        .patient-avatar { width: 45px; height: 45px; border-radius: 50%; background-color: #1E8449; color: white; display: flex; align-items: center; justify-content: center; font-weight: 600; margin-right: 1rem; }
-        .patient-info h6 { margin-bottom: 0.1rem; font-weight: 600; }
-        .patient-info small { color: #6c757d; }
-        .detail-header { padding: 1.5rem; background-color: #fff; border-radius: 0.5rem; margin-bottom: 1.5rem; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
-        .history-item { position: relative; padding-left: 2rem; border-left: 2px solid #1E8449; padding-bottom: 1.5rem; background-color: #ffffff; transition: background-color 0.25s ease; }
-        .history-item.diagnosed { border-left-color: #1f8e3e; background-color: #e9f5ea; }
-        .history-item.diagnosed::before { background-color: #1f8e3e; border-color: #e9f5ea; }
-        .history-item::before { content: ''; position: absolute; left: -9px; top: 0; width: 16px; height: 16px; border-radius: 50%; background-color: #1E8449; border: 3px solid #e8f8f5; }
-        .history-item:last-child { border-left: 2px solid transparent; padding-bottom: 0; }
-        .diagnosis-badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.55rem; font-size: 0.8rem; border-radius: 999px; background-color: #1f8e3e; color: white; }
-        .badge { font-size: 0.8rem; padding: 0.4em 0.7em; }
-        #logoutBtn { cursor: pointer; }
-        @media print {
-            body * { visibility: hidden; }
-            .main-container { display: block; height: auto; overflow: visible; }
-            .sidebar, .sidebar * { display: none !important; }
-            #patient-detail-container, #patient-detail-container * { visibility: visible; }
-            .content { padding: 0; }
-            .btn, #logoutBtn { display: none !important; }
-        }
-    </style>
-</head>
-<body>
-    <div class="main-container">
-        <!-- Sidebar con lista de pacientes -->
-        <div class="sidebar">
-            <div class="sidebar-header">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h4 class="mb-0"><i class="fas fa-users me-2 text-primary"></i> Pacientes</h4>
-                    <a id="logoutBtn" class="text-danger" title="Cerrar Sesión"><i class="fas fa-sign-out-alt fa-lg"></i></a>
-                </div>
-                <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-search"></i></span>
-                    <input type="text" id="search-patient" class="form-control" placeholder="Buscar por nombre o cédula...">
-                </div>
+{% extends 'base_private.html' %}
+
+{% block title %}Historial Clínico de Pacientes | MedAsistencia{% endblock %}
+
+{% block page_css %}
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   CONSULTAS MÉDICAS — Expediente e Historial Clínico de Pacientes
+   ═══════════════════════════════════════════════════════════════ */
+.consultas-workspace {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+    min-height: calc(100dvh - 10rem);
+}
+
+/* Panel izquierdo: Lista de pacientes */
+.consultas-patients-panel {
+    background: #ffffff;
+    border: 1px solid var(--color-border-soft, #e9ecef);
+    border-radius: var(--radius-md, 0.75rem);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    max-height: calc(100dvh - 9.5rem);
+    position: sticky;
+    top: 1rem;
+}
+
+.consultas-patients-header {
+    padding: 1rem 1.15rem;
+    background: linear-gradient(135deg, var(--color-primary-soft, #e8f5f0) 0%, #ffffff 100%);
+    border-bottom: 1px solid var(--color-border-soft, #e9ecef);
+}
+
+.consultas-patients-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.consultas-patients-title h5 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-secondary, #0b3954);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.consultas-search-box {
+    position: relative;
+}
+
+.consultas-search-box i {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: 0.9rem;
+    pointer-events: none;
+}
+
+.consultas-search-box input {
+    width: 100%;
+    min-height: 2.65rem;
+    padding: 0.45rem 0.85rem 0.45rem 2.35rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    background: #ffffff;
+}
+
+.consultas-search-box input:focus {
+    outline: none;
+    border-color: var(--color-primary, #1a936f);
+    box-shadow: 0 0 0 3px rgba(26, 147, 111, 0.18);
+}
+
+.patient-list {
+    overflow-y: auto;
+    flex: 1 1 auto;
+    divide-y: 1px solid #f1f5f9;
+}
+
+.patient-item {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.9rem 1.15rem;
+    cursor: pointer;
+    border-bottom: 1px solid #f1f5f9;
+    border-left: 4px solid transparent;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.patient-item:hover {
+    background-color: #f4faf7;
+}
+
+.patient-item.active {
+    background-color: var(--color-primary-soft, #e8f5f0);
+    border-left-color: var(--color-primary-strong, #116c50);
+}
+
+.patient-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--color-primary, #1a936f) 0%, var(--color-primary-strong, #116c50) 100%);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(17, 108, 80, 0.2);
+}
+
+.patient-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.patient-info h6 {
+    margin: 0 0 0.2rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-secondary, #0b3954);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.patient-meta-sub {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.65rem;
+    font-size: 0.78rem;
+    color: var(--color-text-muted, #6c757d);
+}
+
+.blood-pill {
+    display: inline-block;
+    padding: 0.08rem 0.45rem;
+    border-radius: 999px;
+    background: #fee2e2;
+    color: #991b1b;
+    font-weight: 700;
+    font-size: 0.72rem;
+}
+
+/* Panel derecho: Expediente del paciente */
+.consultas-detail-panel {
+    min-width: 0;
+}
+
+.empty-patient-state {
+    background: #ffffff;
+    border: 1px solid var(--color-border-soft, #e9ecef);
+    border-radius: var(--radius-md, 0.75rem);
+    box-shadow: var(--shadow-sm);
+    padding: 4.5rem 2rem;
+    text-align: center;
+    color: var(--color-text-muted, #6c757d);
+}
+
+.empty-patient-icon {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: var(--color-primary-soft, #e8f5f0);
+    color: var(--color-primary, #1a936f);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.25rem;
+    margin-bottom: 1rem;
+}
+
+.detail-header-card {
+    background: #ffffff;
+    border: 1px solid var(--color-border-soft, #e9ecef);
+    border-top: 4px solid var(--color-primary, #1a936f);
+    border-radius: var(--radius-md, 0.75rem);
+    box-shadow: var(--shadow-sm);
+    padding: 1.35rem 1.5rem;
+    margin-bottom: 1.25rem;
+}
+
+.patient-banner-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #eef2f6;
+}
+
+.patient-banner-identity {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.patient-banner-avatar {
+    width: 58px;
+    height: 58px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--color-primary, #1a936f), var(--color-primary-strong, #116c50));
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.patient-banner-identity h3 {
+    margin: 0 0 0.25rem;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--color-secondary, #0b3954);
+}
+
+.patient-quick-chips {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.info-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.info-chip i {
+    color: var(--color-primary, #1a936f);
+}
+
+.patient-clinical-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin-top: 1rem;
+}
+
+.clinical-info-box {
+    padding: 0.75rem 0.95rem;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 3px solid var(--color-primary, #1a936f);
+}
+
+.clinical-info-box.alert-box {
+    border-left-color: #f59e0b;
+    background: #fffbeb;
+    border-color: #fde68a;
+}
+
+.clinical-info-box small {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #64748b;
+    margin-bottom: 0.2rem;
+}
+
+.clinical-info-box strong {
+    font-size: 0.9rem;
+    color: var(--color-secondary, #0b3954);
+}
+
+/* KPIs del expediente */
+.history-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.history-kpi-card {
+    background: #ffffff;
+    border: 1px solid var(--color-border-soft, #e9ecef);
+    border-radius: var(--radius-md, 0.75rem);
+    padding: 0.95rem 1.15rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow-sm);
+}
+
+.history-kpi-card h4 {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--color-primary-strong, #116c50);
+}
+
+.history-kpi-card span {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text-muted, #6c757d);
+}
+
+.history-kpi-card i {
+    font-size: 1.85rem;
+    color: rgba(26, 147, 111, 0.28);
+}
+
+/* Línea de tiempo de consultas */
+.history-section-card {
+    background: #ffffff;
+    border: 1px solid var(--color-border-soft, #e9ecef);
+    border-radius: var(--radius-md, 0.75rem);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 1.25rem;
+    overflow: hidden;
+}
+
+.history-section-header {
+    padding: 0.9rem 1.25rem;
+    background: var(--color-surface-muted, #f8f9fa);
+    border-bottom: 1px solid var(--color-border-soft, #e9ecef);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.history-section-header h5 {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--color-secondary, #0b3954);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.history-section-body {
+    padding: 1.25rem 1.5rem;
+}
+
+.history-timeline {
+    position: relative;
+    padding-left: 0.5rem;
+}
+
+.history-item {
+    position: relative;
+    padding: 0 0 1.35rem 1.75rem;
+    border-left: 2px solid var(--color-primary, #1a936f);
+}
+
+.history-item:last-child {
+    border-left-color: transparent;
+    padding-bottom: 0;
+}
+
+.history-item::before {
+    content: '';
+    position: absolute;
+    left: -8px;
+    top: 4px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background-color: var(--color-primary, #1a936f);
+    border: 3px solid var(--color-primary-soft, #e8f5f0);
+}
+
+.history-item-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 1rem 1.15rem;
+}
+
+.history-item.diagnosed .history-item-card {
+    background: #f2fbf7;
+    border-color: rgba(26, 147, 111, 0.3);
+}
+
+.history-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.6rem;
+}
+
+.history-date-title {
+    font-weight: 700;
+    color: var(--color-secondary, #0b3954);
+    font-size: 0.96rem;
+}
+
+.diagnosis-box {
+    margin-top: 0.75rem;
+    padding: 0.75rem 0.95rem;
+    background: #ffffff;
+    border: 1px solid rgba(26, 147, 111, 0.28);
+    border-left: 4px solid var(--color-primary-strong, #116c50);
+    border-radius: 8px;
+}
+
+.diagnosis-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    border-radius: 999px;
+    background-color: var(--color-primary-strong, #116c50);
+    color: #ffffff;
+    margin-bottom: 0.35rem;
+}
+
+@media (max-width: 992px) {
+    .consultas-workspace {
+        grid-template-columns: 1fr;
+    }
+
+    .consultas-patients-panel {
+        position: static;
+        max-height: 360px;
+    }
+
+    .patient-clinical-grid,
+    .history-kpi-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media print {
+    .l-sidebar, .header-bar, .consultas-patients-panel, .no-print {
+        display: none !important;
+    }
+    .l-main {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+    }
+    .consultas-workspace {
+        display: block;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="header-bar">
+    <h1 class="h2 mb-0">
+        <i class="fas fa-notes-medical me-2 text-success"></i> Historial Médico de Pacientes
+    </h1>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="badge bg-success">
+            <i class="fas fa-shield-alt me-1"></i> Acceso Autorizado por Cédula
+        </span>
+        <button type="button" class="btn btn-sm btn-outline-danger" id="logoutBtn" title="Bloquear historial clínico">
+            <i class="fas fa-lock me-1"></i> Bloquear Historial
+        </button>
+        <a href="{{ url_for('views.doctor_dashboard') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Dashboard
+        </a>
+    </div>
+</div>
+
+<div class="consultas-workspace">
+    <!-- Lista lateral de pacientes asignados al médico -->
+    <div class="consultas-patients-panel">
+        <div class="consultas-patients-header">
+            <div class="consultas-patients-title">
+                <h5><i class="fas fa-user-injured text-success"></i> Mis Pacientes</h5>
+                <span class="badge bg-primary" id="patients-count-badge">0</span>
             </div>
-            <div class="patient-list" id="patient-list-container">
-                <div class="text-center p-5" id="patients-loader">
-                    <div class="spinner-border text-primary" role="status"></div>
-                    <p class="mt-2">Cargando pacientes...</p>
-                </div>
+            <div class="consultas-search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="search-patient" placeholder="Buscar por nombre o cédula..." autocomplete="off">
             </div>
         </div>
-
-        <!-- Contenido principal con detalles del paciente -->
-        <div class="content" id="patient-detail-container">
-            <div class="text-center" style="margin-top: 20vh;">
-                <i class="fas fa-user-plus fa-4x text-muted mb-3"></i>
-                <h3 class="text-muted">Seleccione un paciente</h3>
-                <p class="text-muted">Elija un paciente de la lista para ver su información y su historial de citas.</p>
+        <div class="patient-list" id="patient-list-container">
+            <div class="text-center p-4" id="patients-loader">
+                <div class="spinner-border text-success" role="status"></div>
+                <p class="mt-2 mb-0 text-muted small">Cargando pacientes asignados...</p>
             </div>
         </div>
     </div>
 
-    <script>
-        // ... (El mismo JavaScript que ya tenías) ...
-    </script>
-</body>
-</html>
+    <!-- Panel derecho con expediente e historial del paciente seleccionado -->
+    <div class="consultas-detail-panel" id="patient-detail-container">
+        <div class="empty-patient-state">
+            <div class="empty-patient-icon">
+                <i class="fas fa-file-medical-alt"></i>
+            </div>
+            <h4 style="color: var(--color-secondary, #0b3954); font-weight: 700;">Seleccione un paciente</h4>
+            <p class="mb-0">Elija un paciente de su lista lateral para consultar su ficha clínica, historial de consultas, diagnósticos y medicamentos prescritos.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const patientListContainer = document.getElementById('patient-list-container');
+    const patientDetailContainer = document.getElementById('patient-detail-container');
+    const searchInput = document.getElementById('search-patient');
+    const countBadge = document.getElementById('patients-count-badge');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    let allPatients = [];
+    let selectedPatientId = null;
+
+    const escapeHtml = (val) => String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const getInitials = (name) => {
+        const parts = String(name || 'P').trim().split(/\s+/);
+        if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+        return (parts[0][0] || 'P').toUpperCase();
+    };
+
+    const formatDateReadable = (dateStr) => {
+        if (!dateStr) return 'N/A';
+        const d = new Date(`${dateStr}T00:00:00`);
+        if (isNaN(d.getTime())) return dateStr;
+        return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' });
+    };
+
+    // Cargar lista de pacientes asignados al médico
+    async function loadPatients() {
+        try {
+            const response = await fetch('/api/consultas/pacientes', { credentials: 'include' });
+            if (!response.ok) {
+                throw new Error('No se pudo cargar la lista de pacientes.');
+            }
+            const data = await response.json();
+            allPatients = Array.isArray(data) ? data : [];
+            if (countBadge) countBadge.textContent = allPatients.length;
+            renderPatientList(allPatients);
+
+            if (allPatients.length > 0) {
+                selectPatient(allPatients[0].id_paciente);
+            }
+        } catch (error) {
+            console.error('Error al cargar pacientes:', error);
+            patientListContainer.innerHTML = `
+                <div class="p-4 text-center text-danger">
+                    <i class="fas fa-exclamation-circle fa-2x mb-2"></i>
+                    <p class="mb-0 small">${escapeHtml(error.message)}</p>
+                </div>
+            `;
+        }
+    }
+
+    function renderPatientList(patients) {
+        if (!patients.length) {
+            patientListContainer.innerHTML = `
+                <div class="p-4 text-center text-muted">
+                    <i class="fas fa-user-slash fa-2x mb-2 opacity-50"></i>
+                    <p class="mb-0 small">No se encontraron pacientes con ese criterio.</p>
+                </div>
+            `;
+            return;
+        }
+
+        patientListContainer.innerHTML = patients.map(p => {
+            const isActive = p.id_paciente === selectedPatientId;
+            const initials = escapeHtml(getInitials(p.nombre_completo));
+            const cedula = escapeHtml(p.cedula || 'Sin cédula');
+            const edadText = p.edad !== null && p.edad !== undefined ? `${p.edad} años` : '';
+            const sangreBadge = p.tipo_sangre ? `<span class="blood-pill">${escapeHtml(p.tipo_sangre)}</span>` : '';
+
+            return `
+                <div class="patient-item ${isActive ? 'active' : ''}" data-id="${p.id_paciente}">
+                    <div class="patient-avatar">${initials}</div>
+                    <div class="patient-info">
+                        <h6>${escapeHtml(p.nombre_completo)}</h6>
+                        <div class="patient-meta-sub">
+                            <span><i class="fas fa-id-card me-1"></i>${cedula}</span>
+                            ${edadText ? `<span>· ${escapeHtml(edadText)}</span>` : ''}
+                            ${sangreBadge}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    async function selectPatient(idPaciente) {
+        selectedPatientId = idPaciente;
+        const patient = allPatients.find(p => p.id_paciente === idPaciente);
+        if (!patient) return;
+
+        // Actualizar clase active en la lista lateral
+        patientListContainer.querySelectorAll('.patient-item').forEach(el => {
+            el.classList.toggle('active', Number(el.dataset.id) === idPaciente);
+        });
+
+        patientDetailContainer.innerHTML = `
+            <div class="empty-patient-state">
+                <div class="spinner-border text-success mb-3" role="status"></div>
+                <p class="mb-0">Cargando historial clínico de <strong>${escapeHtml(patient.nombre_completo)}</strong>...</p>
+            </div>
+        `;
+
+        try {
+            const response = await fetch(`/api/consultas/pacientes/${idPaciente}/historial`, { credentials: 'include' });
+            if (!response.ok) {
+                const err = await response.json().catch(() => ({}));
+                throw new Error(err.error || 'Error al cargar el historial del paciente.');
+            }
+            const data = await response.json();
+            renderPatientDetail(patient, data.historial || [], data.perfusiones || []);
+        } catch (error) {
+            console.error('Error al cargar historial:', error);
+            patientDetailContainer.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>${escapeHtml(error.message)}
+                </div>
+            `;
+        }
+    }
+
+    function renderPatientDetail(patient, historial, perfusiones) {
+        const initials = escapeHtml(getInitials(patient.nombre_completo));
+        const generoMap = { 'M': 'Masculino', 'F': 'Femenino' };
+        const generoText = generoMap[patient.genero] || patient.genero || 'No especificado';
+        const edadText = patient.edad !== null && patient.edad !== undefined ? `${patient.edad} años` : 'Edad no registrada';
+        const diagnosticosCount = historial.filter(h => h.enfermedad_causa).length;
+
+        const perfusionesHtml = perfusiones.length > 0 ? `
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Medicamento</th>
+                            <th>Dosis</th>
+                            <th>Frecuencia</th>
+                            <th>Indicaciones</th>
+                            <th>Prescrito por</th>
+                            <th>Fecha</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${perfusiones.map(pf => `
+                            <tr>
+                                <td class="fw-bold" style="color: var(--color-secondary, #0b3954);">${escapeHtml(pf.nombre_farmaco)}</td>
+                                <td><span class="badge bg-light text-dark">${escapeHtml(pf.dosis_especifica || pf.dosis_recomendada || 'N/A')}</span></td>
+                                <td>${escapeHtml(pf.frecuencia || 'Según pauta')}</td>
+                                <td>${escapeHtml(pf.indicaciones || 'Sin observaciones')}</td>
+                                <td>${escapeHtml(pf.nombre_medico || 'Médico')}</td>
+                                <td class="text-muted small">${escapeHtml(pf.fecha_asignacion || 'N/A')}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        ` : `
+            <div class="text-center text-muted py-3">
+                <i class="fas fa-prescription-bottle me-1"></i> No hay medicamentos prescritos registrados para este paciente.
+            </div>
+        `;
+
+        const historialHtml = historial.length > 0 ? `
+            <div class="history-timeline">
+                ${historial.map(item => {
+                    const hasDiag = Boolean(item.enfermedad_causa);
+                    const horaShort = item.hora_cita ? String(item.hora_cita).substring(0, 5) : '';
+                    const badgeColor = window.MedUtils ? MedUtils.getStatusBadgeColor(item.estado) : 'secondary';
+                    const statusText = window.MedUtils ? MedUtils.getStatusText(item.estado) : (item.estado || '');
+
+                    return `
+                        <div class="history-item ${hasDiag ? 'diagnosed' : ''}">
+                            <div class="history-item-card">
+                                <div class="history-item-top">
+                                    <div class="history-date-title">
+                                        <i class="fas fa-calendar-check me-1 text-success"></i>
+                                        ${escapeHtml(formatDateReadable(item.fecha_cita))}
+                                        ${horaShort ? `<span class="text-muted ms-1">(${escapeHtml(horaShort)})</span>` : ''}
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="text-muted small"><i class="fas fa-user-md me-1"></i>${escapeHtml(item.nombre_medico)}</span>
+                                        <span class="badge bg-${badgeColor}">${escapeHtml(statusText)}</span>
+                                    </div>
+                                </div>
+                                <p class="mb-0" style="font-size: 0.93rem;">
+                                    <strong>Motivo de consulta:</strong> ${escapeHtml(item.motivo_consulta || 'No especificado')}
+                                </p>
+                                ${hasDiag ? `
+                                    <div class="diagnosis-box">
+                                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                            <span class="diagnosis-badge">
+                                                <i class="fas fa-stethoscope"></i> Diagnóstico: ${escapeHtml(item.enfermedad_causa)}
+                                            </span>
+                                            ${item.fecha_diagnostico ? `<small class="text-muted">Registrado: ${escapeHtml(item.fecha_diagnostico)}</small>` : ''}
+                                        </div>
+                                        ${item.descripcion_sintomas ? `<p class="mb-0 mt-1 small text-dark"><strong>Observaciones / Síntomas:</strong> ${escapeHtml(item.descripcion_sintomas)}</p>` : ''}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        ` : `
+            <div class="text-center text-muted py-4">
+                <i class="fas fa-calendar-times fa-2x mb-2 opacity-50"></i>
+                <p class="mb-0">No se registran consultas previas para este paciente.</p>
+            </div>
+        `;
+
+        patientDetailContainer.innerHTML = `
+            <div class="detail-header-card">
+                <div class="patient-banner-top">
+                    <div class="patient-banner-identity">
+                        <div class="patient-banner-avatar">${initials}</div>
+                        <div>
+                            <h3>${escapeHtml(patient.nombre_completo)}</h3>
+                            <div class="patient-quick-chips">
+                                <span class="info-chip"><i class="fas fa-id-card"></i> ${escapeHtml(patient.cedula || 'Sin cédula')}</span>
+                                <span class="info-chip"><i class="fas fa-birthday-cake"></i> ${escapeHtml(edadText)}</span>
+                                <span class="info-chip"><i class="fas fa-venus-mars"></i> ${escapeHtml(generoText)}</span>
+                                ${patient.tipo_sangre ? `<span class="blood-pill"><i class="fas fa-tint me-1"></i>Grupo ${escapeHtml(patient.tipo_sangre)}</span>` : ''}
+                                ${patient.telefono ? `<span class="info-chip"><i class="fas fa-phone"></i> ${escapeHtml(patient.telefono)}</span>` : ''}
+                                ${patient.correo ? `<span class="info-chip"><i class="fas fa-envelope"></i> ${escapeHtml(patient.correo)}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="no-print">
+                        <button type="button" class="btn btn-sm btn-primary" onclick="window.print()">
+                            <i class="fas fa-print me-1"></i> Imprimir Historial
+                        </button>
+                    </div>
+                </div>
+
+                <div class="patient-clinical-grid">
+                    <div class="clinical-info-box ${patient.alergias && patient.alergias.toLowerCase() !== 'ninguna' ? 'alert-box' : ''}">
+                        <small><i class="fas fa-allergies me-1"></i> Alergias Conocidas</small>
+                        <strong>${escapeHtml(patient.alergias || 'Ninguna registrada')}</strong>
+                    </div>
+                    <div class="clinical-info-box">
+                        <small><i class="fas fa-heartbeat me-1"></i> Enfermedades Crónicas</small>
+                        <strong>${escapeHtml(patient.enfermedades_cronicas || 'Ninguna registrada')}</strong>
+                    </div>
+                    <div class="clinical-info-box">
+                        <small><i class="fas fa-phone-alt me-1"></i> Contacto de Emergencia</small>
+                        <strong>${escapeHtml(patient.contacto_emergencia || 'No registrado')}${patient.telefono_emergencia ? ` (${escapeHtml(patient.telefono_emergencia)})` : ''}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="history-kpi-row">
+                <div class="history-kpi-card">
+                    <div>
+                        <h4>${historial.length}</h4>
+                        <span>Consultas en Historial</span>
+                    </div>
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <div class="history-kpi-card">
+                    <div>
+                        <h4>${diagnosticosCount}</h4>
+                        <span>Diagnósticos Clínicos</span>
+                    </div>
+                    <i class="fas fa-notes-medical"></i>
+                </div>
+                <div class="history-kpi-card">
+                    <div>
+                        <h4>${perfusiones.length}</h4>
+                        <span>Medicamentos Prescritos</span>
+                    </div>
+                    <i class="fas fa-pills"></i>
+                </div>
+            </div>
+
+            <div class="history-section-card">
+                <div class="history-section-header">
+                    <h5><i class="fas fa-capsules text-success"></i> Fórmulas y Medicamentos Prescritos</h5>
+                    <span class="badge bg-light text-dark">${perfusiones.length} registros</span>
+                </div>
+                <div class="history-section-body p-0">
+                    ${perfusionesHtml}
+                </div>
+            </div>
+
+            <div class="history-section-card">
+                <div class="history-section-header">
+                    <h5><i class="fas fa-history text-success"></i> Evolución Clínica e Historial de Consultas</h5>
+                    <span class="badge bg-light text-dark">${historial.length} consultas</span>
+                </div>
+                <div class="history-section-body">
+                    ${historialHtml}
+                </div>
+            </div>
+        `;
+    }
+
+    // Eventos
+    patientListContainer.addEventListener('click', function(e) {
+        const item = e.target.closest('.patient-item');
+        if (!item) return;
+        const id = Number(item.dataset.id);
+        if (!isNaN(id)) {
+            selectPatient(id);
+        }
+    });
+
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            const term = this.value.trim().toLowerCase();
+            if (!term) {
+                renderPatientList(allPatients);
+                return;
+            }
+            const filtered = allPatients.filter(p =>
+                (p.nombre_completo || '').toLowerCase().includes(term) ||
+                (p.cedula || '').toLowerCase().includes(term)
+            );
+            renderPatientList(filtered);
+        });
+    }
+
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', function() {
+            const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+            const headers = { 'Content-Type': 'application/json' };
+            if (csrfMeta && csrfMeta.content) {
+                headers['X-CSRFToken'] = csrfMeta.content;
+            }
+            fetch('/consultas/logout', {
+                method: 'POST',
+                headers: headers,
+                credentials: 'include'
+            })
+            .then(r => r.json())
+            .then(data => {
+                window.location.href = data.redirect || '/consultas_login';
+            })
+            .catch(() => {
+                window.location.href = '/consultas_login';
+            });
+        });
+    }
+
+    loadPatients();
+});
+</script>
+{% endblock %}

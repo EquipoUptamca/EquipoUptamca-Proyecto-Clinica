@@ -8,6 +8,11 @@ $(document).ready(function() {
     const agendaModal = agendaModalEl ? new bootstrap.Modal(agendaModalEl) : null;
     const submitBtn = $('#submitBtn');
 
+    const getCsrfToken = () => {
+        const metaTag = document.querySelector('meta[name="csrf-token"]');
+        return metaTag ? metaTag.getAttribute('content') : '';
+    };
+
     // ─── Modal de citas del día (para badge de vista mensual) ───
     function openDayModal(dateStr, dayEvents) {
         var modalEl = document.getElementById('citasDiaModal');
@@ -247,9 +252,13 @@ $(document).ready(function() {
                     return;
                 }
 
+                const csrfToken = getCsrfToken();
+                const headers = { 'Content-Type': 'application/json' };
+                if (csrfToken) headers['X-CSRFToken'] = csrfToken;
+
                 fetch(`/api/citas/${citaId}/reschedule`, {
                     method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: headers,
                     body: JSON.stringify({ fecha_cita: newFecha, hora_cita: newHora })
                 })
                 .then(response => {
@@ -676,9 +685,13 @@ $(document).ready(function() {
             return;
         }
 
+        const csrfToken = getCsrfToken();
+        const headers = { 'Content-Type': 'application/json' };
+        if (csrfToken) headers['X-CSRFToken'] = csrfToken;
+
         fetch(`/api/citas/${citaId}/cancel`, {
             method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
+            headers: headers,
         })
         .then(response => response.ok ? response.json() : response.json().then(err => Promise.reject(err)))
         .then(data => {
@@ -692,7 +705,11 @@ $(document).ready(function() {
     const markAsCompleted = (citaId) => {
         if (!confirm('¿Marcar esta cita como completada?')) return;
 
-        fetch(`/api/citas/${citaId}/complete`, { method: 'PATCH' })
+        const csrfToken = getCsrfToken();
+        const headers = {};
+        if (csrfToken) headers['X-CSRFToken'] = csrfToken;
+
+        fetch(`/api/citas/${citaId}/complete`, { method: 'PATCH', headers: headers })
             .then(response => response.ok ? response.json() : response.json().then(err => Promise.reject(err.error || 'Error al completar la cita.')))
             .then(data => {
                 showAlert(data.message, 'success');

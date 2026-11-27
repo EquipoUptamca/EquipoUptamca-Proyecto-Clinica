@@ -361,3 +361,81 @@ table.dataTable thead tr th.sorting_desc::after {
     color: var(--color-primary-strong);
     opacity: 1;
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVIDAD DATATABLES — Móviles y Tablets
+   ═══════════════════════════════════════════════════════════════ */
+.dataTables_wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+    div[id$="_wrapper"] .dt-header {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+        margin-bottom: 0.75rem;
+    }
+
+    div[id$="_wrapper"] .dt-length,
+    div[id$="_wrapper"] .dt-info {
+        display: block;
+        width: 100%;
+        text-align: left;
+        white-space: normal;
+    }
+
+    div[id$="_wrapper"] .dt-info .dataTables_info,
+    div[id$="_wrapper"] .dataTables_info {
+        text-align: left;
+        white-space: normal;
+        height: auto;
+        line-height: 1.4;
+        font-size: 0.875rem;
+    }
+
+    div[id$="_wrapper"] .dataTables_filter {
+        width: 100%;
+        text-align: left;
+        margin-top: 0.5rem;
+    }
+
+    div[id$="_wrapper"] .dataTables_filter label {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+    }
+
+    div[id$="_wrapper"] .dataTables_filter input {
+        width: 100% !important;
+        margin-left: 0 !important;
+    }
+
+    div[id$="_wrapper"] .dataTables_paginate {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.25rem;
+        margin-top: 1rem;
+        width: 100%;
+        text-align: center;
+    }
+
+    div[id$="_wrapper"] .dataTables_paginate .paginate_button {
+        padding: 0.35rem 0.65rem !important;
+        font-size: 0.85rem !important;
+        min-width: 32px;
+        min-height: 32px;
+    }
+
+    table.dataTable th,
+    table.dataTable td {
+        padding: 0.5rem 0.5rem;
+        font-size: 0.85rem;
+    }
+}

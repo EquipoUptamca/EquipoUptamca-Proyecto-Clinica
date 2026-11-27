@@ -110,32 +110,75 @@ document.addEventListener('DOMContentLoaded', function() {
         }, 10000);
     }
 
+    function normalizeAppointmentItem(appt) {
+        return {
+            id: appt.id !== undefined ? appt.id : appt.id_cita,
+            date: appt.date || appt.fecha_cita,
+            time: (appt.time || appt.hora_cita || '00:00').substring(0, 5),
+            patient_name: appt.patient_name || appt.paciente_nombre || 'N/A',
+            reason: appt.reason || appt.motivo_consulta || 'No especificado',
+            status: appt.status || appt.estado || 'pendiente'
+        };
+    }
+
     function loadUpcomingAppointments() {
         const tableBody = document.getElementById('upcoming-appointments-table');
-        tableBody.innerHTML = `<tr><td colspan="4" class="text-center py-4"><div class="spinner-border text-success" role="status"></div></td></tr>`;
+        if (!tableBody) return;
+        tableBody.innerHTML = `<tr><td colspan="5" class="text-center py-4"><div class="spinner-border text-success" role="status"></div></td></tr>`;
+
+        // Asegurar botón "Ver todas" en la cabecera de la tarjeta Mis Citas
+        const citasCard = tableBody.closest('.card');
+        const citasHeader = citasCard ? citasCard.querySelector('.card-header') : null;
+        if (citasHeader && !citasHeader.querySelector('.mis-citas-all-link')) {
+            citasHeader.classList.add('d-flex', 'justify-content-between', 'align-items-center', 'flex-wrap', 'gap-2');
+            const link = document.createElement('a');
+            link.href = '/mis-citas-medico';
+            link.className = 'btn btn-sm btn-outline-success mis-citas-all-link';
+            link.innerHTML = '<i class="fas fa-list-ul me-1"></i>Ver todas mis citas';
+            citasHeader.appendChild(link);
+        }
 
         fetch('/api/upcoming-appointments')
-            .then(response => response.json())
-            .then(appointments => {
-                tableBody.innerHTML = ''; 
-                if (appointments.length === 0) {
+            .then(response => response.ok ? response.json() : [])
+            .then(async appointments => {
+                let list = Array.isArray(appointments) ? appointments : [];
+                if (list.length === 0) {
+                    // Si no hay citas próximas pendientes/confirmadas desde hoy, cargar las citas asignadas al médico
+                    try {
+                        const detailedResp = await fetch('/api/citas/detalladas');
+                        if (detailedResp.ok) {
+                            const detailedList = await detailedResp.json();
+                            if (Array.isArray(detailedList) && detailedList.length > 0) {
+                                list = detailedList.slice(0, 10);
+                            }
+                        }
+                    } catch (e) {
+                        console.error('Error al cargar citas detalladas de respaldo:', e);
+                    }
+                }
+
+                tableBody.innerHTML = '';
+                if (list.length === 0) {
                     tableBody.innerHTML = `
                         <tr>
-                            <td colspan="4" class="text-center text-muted py-5">
+                            <td colspan="5" class="text-center text-muted py-5">
                                 <i class="fas fa-calendar-times fa-3x mb-3"></i>
-                                <p class="mb-0">No tiene citas próximas.</p>
+                                <p class="mb-0">No tiene citas asignadas.</p>
                             </td>
                         </tr>
                     `;
                     return;
                 }
 
-                appointments.forEach(appt => {
+                list.map(normalizeAppointmentItem).forEach(appt => {
                     const row = document.createElement('tr');
 
-                    const formattedDate = new Date(appt.date + 'T' + appt.time).toLocaleString('es-ES', {
-                        day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
-                    });
+                    const dateObj = new Date(`${appt.date}T${appt.time}:00`);
+                    const formattedDate = !isNaN(dateObj.getTime())
+                        ? dateObj.toLocaleString('es-ES', {
+                            day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                        })
+                        : `${appt.date} ${appt.time}`;
 
                     let actionsHtml = `<button class="btn btn-sm btn-outline-info view-btn" data-id="${appt.id}" title="Ver Detalles"><i class="fas fa-eye"></i></button>`;
 
@@ -145,8 +188,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
                     row.innerHTML = `
                         <td>${formattedDate}</td>
-                        <td>${appt.patient_name || 'N/A'}</td>
-                        <td>${appt.reason || 'No especificado'}</td>
+                        <td>${appt.patient_name}</td>
+                        <td>${appt.reason}</td>
                         <td><span class="badge bg-${MedUtils.getStatusBadgeColor(appt.status)}">${MedUtils.getStatusText(appt.status)}</span></td>
                         <td>${actionsHtml}</td>
                     `;
@@ -154,13 +197,44 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
             })
             .catch(error => {
-                console.error('Error al cargar próximas citas:', error);
-                tableBody.innerHTML = `<tr><td colspan="4" class="text-center text-danger py-4">Error al cargar las citas.</td></tr>`;
+                console.error('Error al cargar citas:', error);
+                tableBody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-4">Error al cargar las citas.</td></tr>`;
             });
+    }
+
+    function parseTimeToMinutes(timeStr) {
+        if (!timeStr) return 0;
+        const parts = String(timeStr).split(':');
+        const h = parseInt(parts[0], 10) || 0;
+        const m = parseInt(parts[1], 10) || 0;
+        return h * 60 + m;
+    }
+
+    function formatHoursDuration(minutes) {
+        if (minutes <= 0) return '0 h';
+        const hours = Math.round((minutes / 60) * 10) / 10;
+        return `${hours} h`;
+    }
+
+    function getShiftLabel(startStr, endStr, index) {
+        const startMin = parseTimeToMinutes(startStr);
+        const endMin = parseTimeToMinutes(endStr);
+        const durationHours = (endMin - startMin) / 60;
+        if (durationHours >= 6 && startMin < 12 * 60 && endMin > 14 * 60) {
+            return 'Jornada';
+        }
+        if (startMin < 12 * 60) {
+            return 'Mañana';
+        }
+        if (startMin < 18 * 60) {
+            return 'Tarde';
+        }
+        return `Turno ${index + 1}`;
     }
 
     function loadMyWeeklySchedule() {
         const container = document.getElementById('my-weekly-schedule-container');
+        if (!container) return;
         container.innerHTML = `<div class="text-center py-4"><div class="spinner-border text-success" role="status"></div></div>`;
 
         fetch('/api/doctor/my-schedule')
@@ -171,54 +245,207 @@ document.addEventListener('DOMContentLoaded', function() {
                 return response.json();
             })
             .then(scheduleData => {
-                const weeklySchedule = scheduleData.schedule;
+                const weeklySchedule = (scheduleData && scheduleData.schedule) ? scheduleData.schedule : {};
+                container.innerHTML = '';
 
-                container.innerHTML = ''; // Clear spinner
+                const daysOrder = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+                // Calcular lunes de la semana actual
+                const now = new Date();
+                const jsDay = now.getDay(); // 0=Dom, 1=Lun..6=Sáb
+                const mondayOffset = jsDay === 0 ? -6 : 1 - jsDay;
+                const mondayDate = new Date(now);
+                mondayDate.setDate(now.getDate() + mondayOffset);
+                mondayDate.setHours(0, 0, 0, 0);
+
+                const sundayDate = new Date(mondayDate);
+                sundayDate.setDate(mondayDate.getDate() + 6);
+                const fmtShort = d => d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }).replace('.', '');
+                const weekRangeText = `${fmtShort(mondayDate)} - ${fmtShort(sundayDate)}`;
+
+                // Asegurar controles en el card-header incluso si la plantilla HTML estaba en caché
+                const scheduleCard = container.closest('.card');
+                const cardHeader = scheduleCard ? scheduleCard.querySelector('.card-header') : null;
+                if (cardHeader && !cardHeader.querySelector('#weekly-schedule-range-badge')) {
+                    cardHeader.classList.add('d-flex', 'justify-content-between', 'align-items-center', 'flex-wrap', 'gap-2');
+                    const headerActions = document.createElement('div');
+                    headerActions.className = 'd-flex align-items-center gap-2 flex-wrap';
+                    headerActions.innerHTML = `
+                        <span class="badge bg-light text-dark" id="weekly-schedule-range-badge">
+                            <i class="fas fa-calendar-alt me-1 text-success"></i> Semana: ${weekRangeText}
+                        </span>
+                        <a href="/mi-horario" class="btn btn-sm btn-outline-success">
+                            <i class="fas fa-calendar me-1"></i>Ver horario detallado
+                        </a>
+                    `;
+                    cardHeader.appendChild(headerActions);
+                } else {
+                    const rangeBadge = document.getElementById('weekly-schedule-range-badge');
+                    if (rangeBadge) {
+                        rangeBadge.innerHTML = `<i class="fas fa-calendar-alt me-1 text-success"></i> Semana: ${weekRangeText}`;
+                    }
+                }
+
+                // Calcular totales de la semana y turno de hoy
+                let workingDaysCount = 0;
+                let totalWeeklyMinutes = 0;
+                let totalBlocksCount = 0;
+                const todayIndex = jsDay === 0 ? 6 : jsDay - 1;
+                const todayName = daysOrder[todayIndex];
+                const todaySchedules = weeklySchedule[todayName] || [];
+                const todaySummaryText = todaySchedules.length > 0
+                    ? todaySchedules.map(s => `${String(s.hora_inicio || '').substring(0, 5)} - ${String(s.hora_fin || '').substring(0, 5)}`).join(', ')
+                    : 'Día libre';
+
+                daysOrder.forEach(dayName => {
+                    const daySchedules = weeklySchedule[dayName] || [];
+                    if (daySchedules.length > 0) {
+                        workingDaysCount++;
+                        daySchedules.forEach(s => {
+                            totalBlocksCount++;
+                            const diff = parseTimeToMinutes(s.hora_fin) - parseTimeToMinutes(s.hora_inicio);
+                            if (diff > 0) totalWeeklyMinutes += diff;
+                        });
+                    }
+                });
+
+                const hasSchedules = totalBlocksCount > 0;
+
+                const widget = document.createElement('div');
+                widget.className = 'weekly-calendar-widget';
+
+                // Barra de resumen superior del mini calendario
+                const summaryBar = document.createElement('div');
+                summaryBar.className = 'weekly-calendar-summary';
+                summaryBar.innerHTML = `
+                    <div class="weekly-summary-stats">
+                        <span class="summary-pill">
+                            <i class="fas fa-calendar-check text-success"></i>
+                            <span>Días asignados: <strong>${workingDaysCount} de 7</strong></span>
+                        </span>
+                        <span class="summary-pill">
+                            <i class="fas fa-clock text-primary"></i>
+                            <span>Total semanal: <strong>${formatHoursDuration(totalWeeklyMinutes)}</strong></span>
+                        </span>
+                        <span class="summary-pill">
+                            <i class="fas fa-calendar-day text-info"></i>
+                            <span>Hoy (${todayName}): <strong>${todaySummaryText}</strong></span>
+                        </span>
+                    </div>
+                    <div class="weekly-calendar-right">
+                        <div class="weekly-calendar-legend">
+                            <span class="legend-item-inline"><span class="legend-dot assigned"></span>Asignado</span>
+                            <span class="legend-item-inline"><span class="legend-dot today"></span>Hoy</span>
+                            <span class="legend-item-inline"><span class="legend-dot free"></span>Libre</span>
+                        </div>
+                    </div>
+                `;
+                widget.appendChild(summaryBar);
+
+                if (!hasSchedules) {
+                    const emptyNotice = document.createElement('div');
+                    emptyNotice.className = 'alert alert-info d-flex align-items-center mb-0';
+                    emptyNotice.innerHTML = `
+                        <i class="fas fa-info-circle me-2"></i>
+                        <span>Actualmente no tiene turnos asignados en la semana. Su horario aparecerá reflejado en este calendario en cuanto sea asignado.</span>
+                    `;
+                    widget.appendChild(emptyNotice);
+                }
+
+                // Grid calendario de 7 días
                 const grid = document.createElement('div');
                 grid.className = 'weekly-schedule-grid';
 
-                const daysOrder = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-                
-                const hasSchedules = weeklySchedule && Object.values(weeklySchedule).some(daySchedules => daySchedules.length > 0);
-
-                if (!hasSchedules) {
-                    container.innerHTML = `
-                        <div class="text-center text-muted py-5">
-                            <i class="fas fa-calendar-times fa-3x mb-3"></i>
-                            <p class="mb-0">No tiene un horario semanal configurado.</p>
-                            <a href="/horarios" class="btn btn-sm btn-outline-success mt-3">Configurar mi horario</a>
-                        </div>
-                    `;
-                    return;
-                }
-
-                daysOrder.forEach(dayName => {
+                daysOrder.forEach((dayName, idx) => {
                     const schedules = weeklySchedule[dayName] || [];
-                    
-                    const dayColumn = document.createElement('div');
-                    dayColumn.className = 'day-column';
+                    const dayDate = new Date(mondayDate);
+                    dayDate.setDate(mondayDate.getDate() + idx);
+                    const isToday = dayDate.toDateString() === now.toDateString();
 
+                    const dayNum = dayDate.getDate();
+                    const monthShort = dayDate.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '');
+
+                    const dayColumn = document.createElement('div');
+                    dayColumn.className = `day-column ${schedules.length > 0 ? 'has-schedule' : 'is-free'}${isToday ? ' is-today' : ''}`;
+
+                    // Cabecera del día
                     const dayHeader = document.createElement('div');
                     dayHeader.className = 'day-header';
-                    dayHeader.textContent = dayName;
+                    dayHeader.innerHTML = `
+                        <div class="day-header-top">
+                            <span class="day-name">${dayName}</span>
+                            ${isToday ? '<span class="today-badge">Hoy</span>' : ''}
+                        </div>
+                        <div class="day-date-chip">${dayNum} ${monthShort}</div>
+                    `;
                     dayColumn.appendChild(dayHeader);
 
+                    // Cuerpo con bloques de horario asignados
+                    const dayBody = document.createElement('div');
+                    dayBody.className = 'day-body';
+
+                    let dayMinutes = 0;
+
                     if (schedules.length > 0) {
-                        schedules.forEach(schedule => {
+                        schedules.forEach((schedule, sIdx) => {
+                            const startStr = String(schedule.hora_inicio || '').substring(0, 5);
+                            const endStr = String(schedule.hora_fin || '').substring(0, 5);
+                            const blockMinutes = Math.max(0, parseTimeToMinutes(endStr) - parseTimeToMinutes(startStr));
+                            dayMinutes += blockMinutes;
+
+                            const shiftLabel = getShiftLabel(startStr, endStr, sIdx);
+                            const durationText = formatHoursDuration(blockMinutes);
+
                             const scheduleBlock = document.createElement('div');
                             scheduleBlock.className = 'schedule-block';
-                            scheduleBlock.innerHTML = `<i class="fas fa-clock me-2"></i>${schedule.hora_inicio.substring(0, 5)} - ${schedule.hora_fin.substring(0, 5)}`;
-                            dayColumn.appendChild(scheduleBlock);
+                            scheduleBlock.innerHTML = `
+                                <div class="schedule-block-header">
+                                    <span class="schedule-shift-label"><i class="fas fa-stethoscope me-1"></i>${shiftLabel}</span>
+                                    <span class="schedule-duration-badge">${durationText}</span>
+                                </div>
+                                <div class="schedule-time-range">
+                                    <i class="fas fa-clock"></i>
+                                    <span>${startStr} - ${endStr}</span>
+                                </div>
+                            `;
+                            dayBody.appendChild(scheduleBlock);
                         });
                     } else {
-                        const noScheduleBlock = document.createElement('div');
-                        noScheduleBlock.className = 'text-muted small text-center pt-3';
-                        noScheduleBlock.textContent = 'Libre';
-                        dayColumn.appendChild(noScheduleBlock);
+                        const freeBlock = document.createElement('div');
+                        freeBlock.className = 'schedule-free-block';
+                        freeBlock.innerHTML = `
+                            <i class="fas fa-calendar-minus"></i>
+                            <span>Libre</span>
+                            <small>Sin horario</small>
+                        `;
+                        dayBody.appendChild(freeBlock);
                     }
+
+                    dayColumn.appendChild(dayBody);
+
+                    // Pie de tarjeta del día
+                    const dayFooter = document.createElement('div');
+                    dayFooter.className = 'day-footer';
+                    if (schedules.length > 0) {
+                        dayFooter.innerHTML = `
+                            <span class="day-status-pill active">
+                                <i class="fas fa-check-circle"></i> Asignado (${formatHoursDuration(dayMinutes)})
+                            </span>
+                        `;
+                    } else {
+                        dayFooter.innerHTML = `
+                            <span class="day-status-pill free">
+                                <i class="fas fa-moon"></i> Descanso
+                            </span>
+                        `;
+                    }
+                    dayColumn.appendChild(dayFooter);
+
                     grid.appendChild(dayColumn);
                 });
-                container.appendChild(grid);
+
+                widget.appendChild(grid);
+                container.appendChild(widget);
             })
             .catch(error => {
                 console.error('Error al cargar el horario semanal:', error);

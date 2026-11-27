@@ -93,6 +93,70 @@
 </div>
 </div>
 
+<!-- Modal para Editar Horario -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="editModalLabel"><i class="fas fa-edit me-2"></i>Editar Horario Médico</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="editScheduleForm">
+                    <input type="hidden" id="editId">
+                    <div class="mb-3">
+                        <label for="editDay" class="form-label fw-bold">Día de la Semana <span class="text-danger">*</span></label>
+                        <select class="form-select" id="editDay" required>
+                            <option value="1">Lunes</option>
+                            <option value="2">Martes</option>
+                            <option value="3">Miércoles</option>
+                            <option value="4">Jueves</option>
+                            <option value="5">Viernes</option>
+                            <option value="6">Sábado</option>
+                            <option value="7">Domingo</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="editStartTime" class="form-label fw-bold">Hora de Inicio <span class="text-danger">*</span></label>
+                            <input type="time" class="form-control" id="editStartTime" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="editEndTime" class="form-label fw-bold">Hora de Fin <span class="text-danger">*</span></label>
+                            <input type="time" class="form-control" id="editEndTime" required>
+                        </div>
+                    </div>
+                    <div id="editErrorMsg" class="alert alert-danger py-2 px-3 small d-none"></div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><i class="fas fa-times me-1"></i> Cancelar</button>
+                <button type="button" class="btn btn-primary" id="saveChanges"><i class="fas fa-save me-1"></i> Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Confirmación para Eliminar Horario -->
+<div class="modal fade" id="confirmationModal" tabindex="-1" aria-labelledby="confirmationModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="confirmationModalLabel"><i class="fas fa-exclamation-triangle me-2"></i>Confirmar Eliminación</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <i class="fas fa-trash-alt fa-3x text-danger mb-3"></i>
+                <p class="fs-5 mb-0" id="confirmationMessageText">¿Está seguro de que desea eliminar este horario?</p>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger px-4" id="confirmActionBtn"><i class="fas fa-trash-alt me-1"></i> Eliminar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 {% endblock %}
 
 {% block page_scripts %}

@@ -1,28 +1,43 @@
 {# Widget del chatbot MediBot unificado para todas las páginas #}
-<div class="chatbot-fab" id="chatbot-fab" title="¡Hola! Soy MediBot 🤖">
-    <div class="robot-icon">
-        <div class="robot-head">
-            <div class="robot-antenna"></div>
-            <div class="robot-eyes"></div>
-        </div>
-        <div class="robot-body"></div>
-    </div>
-    <div class="waving-hand">👋</div>
-</div>
+<button type="button" class="chatbot-fab" id="chatbot-fab" title="¡Hola! Soy MediBot 🤖"
+        aria-label="Abrir asistente MediBot" aria-controls="chat-widget" aria-expanded="false">
+    <span class="robot-icon" aria-hidden="true">
+        <span class="robot-head">
+            <span class="robot-antenna"></span>
+            <span class="robot-eyes"></span>
+        </span>
+        <span class="robot-body"></span>
+    </span>
+    <span class="waving-hand" aria-hidden="true">👋</span>
+    <span class="chatbot-unread" id="chatbot-unread" hidden>1</span>
+</button>
 
-<div class="chat-widget" id="chat-widget">
+<div class="chat-widget" id="chat-widget" role="dialog" aria-modal="false" aria-labelledby="chat-widget-title" aria-hidden="true">
     <div class="chat-header">
-        <h5><span class="robot-icon-small">🤖</span> {{ chatbot_title|default('MediBot', true) }}</h5>
+        <h5 id="chat-widget-title">
+            <span class="robot-icon-small" aria-hidden="true">🤖</span>
+            <span>{{ chatbot_title|default('MediBot', true) }}</span>
+            <span class="chat-status" id="chat-status"><span class="chat-status-dot"></span>En línea</span>
+        </h5>
+        <div class="chat-header-actions">
+            <button type="button" class="chat-header-btn" id="chat-clear-btn" title="Reiniciar conversación" aria-label="Reiniciar conversación">
+                <i class="fas fa-rotate-right" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="chat-header-btn chat-close-btn" id="chat-close-btn" title="Cerrar" aria-label="Cerrar asistente">
+                &times;
+            </button>
         </div>
-    <div class="chat-messages" id="chat-messages"></div>
+    </div>
+    <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-relevant="additions"></div>
     <div class="chat-footer">
         <div class="chat-suggestions" id="chat-suggestions"></div>
         <div class="chat-input">
             <div class="chat-input-wrap">
-                <input type="text" id="chat-input-field" placeholder=" ">
+                <input type="text" id="chat-input-field" placeholder=" " maxlength="500" autocomplete="off"
+                       aria-label="Escribe tu pregunta para MediBot">
                 <span class="chat-fake-placeholder" aria-hidden="true">Haz una pregunta...</span>
             </div>
-            <button id="chat-send-btn" type="button"><i class="fas fa-paper-plane"></i></button>
+            <button id="chat-send-btn" type="button" aria-label="Enviar mensaje"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
         </div>
     </div>
 </div>

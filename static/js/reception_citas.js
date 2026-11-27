@@ -6,16 +6,133 @@ document.addEventListener('DOMContentLoaded', function() {
     const viewCitaModal = viewCitaModalEl ? new bootstrap.Modal(viewCitaModalEl) : null;
     const submitBtn = document.getElementById('submitBtn');
 
+    // --- Token CSRF ---
+    function getCsrfToken() {
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.getAttribute('content') : '';
+    }
+
+    // --- Modal de citas del día (se activa con el badge de la vista mensual) ---
+    function openDayModal(dateStr) {
+        const modalEl = document.getElementById('citasDiaModal');
+        if (!modalEl) {
+            console.error('[openDayModal] No existe #citasDiaModal en el DOM');
+            return;
+        }
+        const modalInstance = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+
+        // Título con fecha formateada en español
+        const fecha = new Date(dateStr + 'T00:00:00');
+        const fechaStr = fecha.toLocaleDateString('es-ES', {
+            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+        });
+        const titleEl = document.getElementById('citasDiaModalTitle');
+        if (titleEl) {
+            titleEl.innerHTML = `<i class="fas fa-calendar-day me-2 text-primary"></i>Citas del ${fechaStr}`;
+        }
+
+        // Obtener eventos actuales del calendario para esa fecha
+        const allEvents = calendar ? calendar.getEvents() : [];
+        const dayEvents = allEvents.filter(function(e) {
+            let start = '';
+            if (e.startStr) {
+                start = e.startStr.split('T')[0];
+            } else if (e.start) {
+                const d = new Date(e.start);
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                start = `${y}-${m}-${day}`;
+            }
+            return start === dateStr;
+        });
+
+        const bodyEl = document.getElementById('citasDiaModalBody');
+        if (!bodyEl) return;
+
+        if (dayEvents.length === 0) {
+            bodyEl.innerHTML = `
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-calendar-times fa-3x mb-3 text-secondary opacity-50"></i>
+                    <p class="fs-5 mb-0">No hay citas registradas para este día.</p>
+                </div>
+            `;
+            modalInstance.show();
+            return;
+        }
+
+        const sorted = dayEvents.slice().sort(function(a, b) {
+            const da = a.start || a.startDate || a._instance?.range?.start;
+            const db = b.start || b.startDate || b._instance?.range?.start;
+            return new Date(da) - new Date(db);
+        });
+
+        const html = sorted.map(function(ev) {
+            const start = ev.start || (ev._instance && ev._instance.range && ev._instance.range.start) || new Date();
+            const date = new Date(start);
+            const hora = date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+            let titulo = ev.title || 'Sin nombre';
+            titulo = titulo.replace(/^\d{1,2}:\d{2}\s+/, '');
+            const color = ev.backgroundColor || 'var(--color-primary, #1a936f)';
+            const citaId = ev.id || '';
+
+            return `
+                <div class="cita-dia-item d-flex align-items-center justify-content-between p-3 mb-2 rounded bg-light border-start border-4 shadow-sm" data-cita-id="${citaId}" style="border-left-color: ${color} !important; cursor: pointer;">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="badge bg-secondary fs-6"><i class="fas fa-clock me-1"></i>${hora}</span>
+                        <div>
+                            <div class="fw-bold text-dark fs-6">${titulo}</div>
+                            <small class="text-muted"><i class="fas fa-calendar-check me-1"></i>Haga clic para ver detalles</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye me-1"></i>Ver</button>
+                </div>
+            `;
+        }).join('');
+
+        bodyEl.innerHTML = html;
+
+        bodyEl.querySelectorAll('.cita-dia-item').forEach(function(item) {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                const citaId = item.getAttribute('data-cita-id');
+                if (!citaId) return;
+                modalInstance.hide();
+                setTimeout(function() {
+                    openViewModal(citaId);
+                }, 300);
+            });
+        });
+
+        modalInstance.show();
+    }
+
     // --- Funciones de Utilidad ---
     const showAlert = (message, type = 'info') => {
         const alertContainer = document.getElementById('alertContainer');
+        if (!alertContainer) return;
         const icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-triangle';
         const alert = document.createElement('div');
-        alert.className = `alert alert-${type} alert-dismissible fade show`;
+        alert.className = `alert alert-${type} alert-dismissible fade show shadow`;
         alert.role = 'alert';
         alert.innerHTML = `<i class="fas ${icon} me-2"></i>${message}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>`;
         alertContainer.prepend(alert);
         setTimeout(() => bootstrap.Alert.getOrCreateInstance(alert).close(), 5000);
+    };
+
+    const updateCounters = () => {
+        fetch('/api/citas/stats')
+            .then(res => res.ok ? res.json() : Promise.reject('Error'))
+            .then(data => {
+                const pendingEl = document.getElementById('countPending');
+                const todayEl = document.getElementById('countToday');
+                const completedEl = document.getElementById('countCompleted');
+                if (pendingEl) pendingEl.textContent = data.pending ?? data.pendientes ?? 0;
+                if (todayEl) todayEl.textContent = data.today ?? data.hoy ?? 0;
+                if (completedEl) completedEl.textContent = data.completed ?? data.completadas ?? 0;
+            })
+            .catch(err => console.error('Error al actualizar contadores de citas:', err));
     };
 
     // --- Inicialización y Event Listeners ---
@@ -25,20 +142,20 @@ document.addEventListener('DOMContentLoaded', function() {
         initializeFilters();
         initializeEventListeners();
         fetchUserData();
+        updateCounters();
     };
 
     const initializeCalendar = () => {
         const calendarEl = document.getElementById('calendar');
         calendar = new FullCalendar.Calendar(calendarEl, {
             headerToolbar: {
-                left: 'prev,next',
+                left: 'prev,next today',
                 center: 'title',
                 right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek'
             },
-            height: 'auto', // No llenar el contenedor, altura según contenido
+            height: 'auto',
             initialView: 'dayGridMonth',
             locale: 'es',
-            // Formato 12 horas con AM/PM en vista semana y día
             slotLabelFormat: {
                 hour: '2-digit',
                 minute: '2-digit',
@@ -63,17 +180,20 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 fetch(`/api/citas/calendar?${params.toString()}`)
                     .then(response => response.ok ? response.json() : Promise.reject('Error al cargar citas'))
-                    .then(data => successCallback(data))
+                    .then(data => {
+                        successCallback(data);
+                        updateCounters();
+                    })
                     .catch(error => {
                         failureCallback(error);
                         showAlert('Error al cargar las citas en el calendario.', 'danger');
                     });
             },
             eventDidMount: function(info) {
-                // En vista mensual: ocultar evento y mostrar badge "Ver X citas"
+                // En vista mensual: ocultar evento individual y colocar badge "Ver X citas"
                 if (info.view.type !== 'dayGridMonth') return;
 
-                var dayEl = info.el.closest('.fc-daygrid-day');
+                const dayEl = info.el.closest('.fc-daygrid-day');
                 if (!dayEl) {
                     info.el.style.display = 'none';
                     return;
@@ -81,31 +201,37 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 info.el.style.display = 'none';
 
-                var dateStr = dayEl.getAttribute('data-date');
+                const dateStr = dayEl.getAttribute('data-date');
                 if (!dateStr) return;
 
-                // Si ya tiene badge, salir
+                // Si ya tiene badge en este render, salir
                 if (dayEl.querySelector('.day-citas-badge')) return;
 
                 // Contar eventos del día
-                var allEvents = calendar.getEvents();
-                var dayEvents = allEvents.filter(function(e) {
-                    var start = '';
-                    if (e.startStr) start = e.startStr.split('T')[0];
-                    else if (e.start) start = e.start.toISOString().split('T')[0];
+                const allEvents = calendar ? calendar.getEvents() : [];
+                const dayEvents = allEvents.filter(function(e) {
+                    let start = '';
+                    if (e.startStr) {
+                        start = e.startStr.split('T')[0];
+                    } else if (e.start) {
+                        const d = new Date(e.start);
+                        const y = d.getFullYear();
+                        const m = String(d.getMonth() + 1).padStart(2, '0');
+                        const day = String(d.getDate()).padStart(2, '0');
+                        start = `${y}-${m}-${day}`;
+                    }
                     return start === dateStr;
                 });
 
                 if (dayEvents.length === 0) return;
 
-                // Crear badge
-                var badge = document.createElement('button');
+                // Crear badge interactivo
+                const badge = document.createElement('button');
                 badge.type = 'button';
                 badge.className = 'day-citas-badge';
-                badge.textContent = 'Ver ' + dayEvents.length + ' cita' + (dayEvents.length !== 1 ? 's' : '');
+                badge.textContent = `Ver ${dayEvents.length} cita${dayEvents.length !== 1 ? 's' : ''}`;
 
-                (function(dateSnapshot, eventsSnapshot) {
-                    // Bloquear todos los eventos previos que FullCalendar podría capturar
+                (function(dateSnapshot) {
                     ['pointerdown', 'mousedown', 'touchstart'].forEach(function(evtName) {
                         badge.addEventListener(evtName, function(ev) {
                             ev.stopPropagation();
@@ -116,14 +242,14 @@ document.addEventListener('DOMContentLoaded', function() {
                         ev.stopPropagation();
                         ev.stopImmediatePropagation();
                         ev.preventDefault();
-                        openDayModal(dateSnapshot, eventsSnapshot);
+                        openDayModal(dateSnapshot);
                     }, true);
-                })(dateStr, dayEvents);
+                })(dateStr);
 
-                // Insertar después del número del día
-                var frame = dayEl.querySelector('.fc-daygrid-day-frame');
+                // Insertar en la cabecera del día
+                const frame = dayEl.querySelector('.fc-daygrid-day-frame');
                 if (frame) {
-                    var top = frame.querySelector('.fc-daygrid-day-top');
+                    const top = frame.querySelector('.fc-daygrid-day-top');
                     if (top && top.nextSibling) {
                         frame.insertBefore(badge, top.nextSibling);
                     } else {
@@ -133,25 +259,28 @@ document.addEventListener('DOMContentLoaded', function() {
             },
             eventClick: info => openViewModal(info.event.id),
             select: info => {
-                // citas-badge-ignore: ignorar click si viene de un badge 'Ver X citas'
                 if (info.jsEvent && info.jsEvent.target && info.jsEvent.target.closest && info.jsEvent.target.closest('.day-citas-badge')) {
                     return;
                 }
                 resetForm();
                 const selectedDate = info.startStr.split('T')[0];
                 document.getElementById('fecha_cita').value = selectedDate;
-                flatpickr("#fecha_cita").setDate(selectedDate, true);
+                if (window.flatpickrInstance) {
+                    window.flatpickrInstance.setDate(selectedDate, true);
+                }
                 citaModal.show();
             },
             eventDrop: info => handleEventDrop(info),
             loading: isLoading => {
                 const refreshBtnIcon = document.querySelector('#refreshTableBtn i');
-                if (isLoading) refreshBtnIcon.classList.add('fa-spin');
-                else refreshBtnIcon.classList.remove('fa-spin');
+                if (refreshBtnIcon) {
+                    if (isLoading) refreshBtnIcon.classList.add('fa-spin');
+                    else refreshBtnIcon.classList.remove('fa-spin');
+                }
             }
         });
         calendar.render();
-        window.medCalendar = calendar; // Exponer para scripts externos
+        window.medCalendar = calendar;
     };
 
     const initializeForm = () => {
@@ -178,11 +307,11 @@ document.addEventListener('DOMContentLoaded', function() {
         initSelect2('#id_medico', 'Buscar médico...', '/api/medicos/disponibles', 'id_medico', 'nombre_completo');
         initSelect2('#id_paciente', 'Buscar paciente...', '/api/pacientes', 'id_paciente', 'nombre_completo');
 
-        flatpickr("#fecha_cita", {
+        window.flatpickrInstance = flatpickr("#fecha_cita", {
             locale: 'es',
             minDate: 'today',
             dateFormat: 'Y-m-d',
-            disable: [date => (date.getDay() === 0)] // Deshabilitar Domingos
+            disable: [date => (date.getDay() === 0)]
         });
     };
 
@@ -213,9 +342,12 @@ document.addEventListener('DOMContentLoaded', function() {
     };
 
     const initializeEventListeners = () => {
-        document.getElementById('refreshTableBtn').addEventListener('click', () => calendar.refetchEvents());
+        document.getElementById('refreshTableBtn')?.addEventListener('click', () => {
+            calendar.refetchEvents();
+            updateCounters();
+        });
         $('#filterMedico, #filterPaciente').on('change', () => calendar.refetchEvents());
-        document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+        document.getElementById('clearFiltersBtn')?.addEventListener('click', () => {
             $('#filterMedico, #filterPaciente').val(null).trigger('change');
         });
 
@@ -238,9 +370,11 @@ document.addEventListener('DOMContentLoaded', function() {
         fetch('/api/user-data')
             .then(res => res.ok ? res.json() : Promise.reject('Error'))
             .then(data => {
-                document.getElementById('username').textContent = data.nombre || 'Usuario';
+                const el = document.getElementById('username');
+                if (el) el.textContent = data.nombre || 'Recepción';
             }).catch(() => {
-                document.getElementById('username').textContent = 'Usuario';
+                const el = document.getElementById('username');
+                if (el) el.textContent = 'Recepción';
             });
     };
 
@@ -248,7 +382,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const loadAvailableSlots = (medicoId, fecha) => {
         const timeSlotsContainer = document.getElementById('timeSlotsContainer');
         $('#hora_cita').val('');
-        timeSlotsContainer.innerHTML = `<div class="d-flex justify-content-center align-items-center py-3"><div class="spinner-border spinner-border-sm text-primary" role="status"></div><span class="ms-2">Cargando...</span></div>`;
+        timeSlotsContainer.innerHTML = `<div class="d-flex justify-content-center align-items-center py-3"><div class="spinner-border spinner-border-sm text-primary" role="status"></div><span class="ms-2">Cargando horarios disponibles...</span></div>`;
         
         fetch(`/api/medicos/${medicoId}/horarios?fecha=${fecha}`)
             .then(response => response.ok ? response.json() : response.json().then(err => Promise.reject(err)))
@@ -283,26 +417,62 @@ document.addEventListener('DOMContentLoaded', function() {
         return isFormValid;
     };
 
+    // --- Ver detalles de cita (Modal con toda la información) ---
     const openViewModal = (citaId) => {
         const modalContent = document.getElementById('viewCitaContent');
         const modalFooter = document.getElementById('viewCitaFooter');
-        modalContent.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-info" role="status"></div></div>';
+        if (!modalContent || !modalFooter) return;
+
+        modalContent.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div><p class="mt-2 text-muted">Cargando información de la cita...</p></div>';
         modalFooter.innerHTML = '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>';
-        viewCitaModal?.show();
+        
+        const modalEl = document.getElementById('viewCitaModal');
+        const modalInstance = modalEl ? (bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl)) : null;
+        modalInstance?.show();
 
         fetch(`/api/citas/${citaId}`)
-            .then(response => response.ok ? response.json() : Promise.reject('Error al cargar detalles.'))
+            .then(response => {
+                if (!response.ok) throw new Error('Error al cargar detalles de la cita');
+                return response.json();
+            })
             .then(data => {
-                const fechaHora = `${new Date(data.fecha_cita + 'T00:00:00').toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' })} a las ${data.hora_cita}`;
-                const statusMap = { 'pendiente': 'warning', 'completada': 'success', 'cancelada': 'danger' };
-                const statusBadge = `<span class="badge bg-${statusMap[data.estado] || 'secondary'}">${data.estado}</span>`;
+                let fechaHora = 'No especificada';
+                if (data.fecha_cita) {
+                    const fechaObj = new Date(data.fecha_cita + 'T00:00:00');
+                    fechaHora = `${fechaObj.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} a las ${data.hora_cita || '--:--'}`;
+                }
+
+                const statusMap = {
+                    'pendiente': { class: 'bg-warning text-dark', icon: 'fa-clock', label: 'Pendiente' },
+                    'completada': { class: 'bg-success text-white', icon: 'fa-check-circle', label: 'Completada' },
+                    'cancelada': { class: 'bg-danger text-white', icon: 'fa-times-circle', label: 'Cancelada' }
+                };
+                const statusInfo = statusMap[data.estado] || { class: 'bg-secondary text-white', icon: 'fa-info-circle', label: data.estado };
+                const statusBadge = `<span class="badge ${statusInfo.class} px-3 py-2 fs-6"><i class="fas ${statusInfo.icon} me-1"></i>${statusInfo.label}</span>`;
 
                 modalContent.innerHTML = `
-                    <p><strong>Paciente:</strong> ${data.paciente_nombre}</p>
-                    <p><strong>Médico:</strong> ${data.medico_nombre}</p>
-                    <p><strong>Fecha y Hora:</strong> ${fechaHora}</p>
-                    <p><strong>Estado:</strong> ${statusBadge}</p>
-                    <p><strong>Motivo:</strong><br><span class="text-muted">${data.motivo_consulta || 'N/A'}</span></p>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="text-muted small fw-bold">PACIENTE</label>
+                            <h5 class="fw-bold text-dark"><i class="fas fa-user-injured me-2 text-primary"></i>${data.paciente_nombre || 'N/A'}</h5>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small fw-bold">MÉDICO ASIGNADO</label>
+                            <h5 class="fw-bold text-dark"><i class="fas fa-user-md me-2 text-success"></i>${data.medico_nombre || 'N/A'}</h5>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small fw-bold">FECHA Y HORA</label>
+                            <p class="fs-6 fw-semibold mb-0"><i class="fas fa-calendar-alt me-2 text-info"></i>${fechaHora}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small fw-bold">ESTADO DE LA CITA</label>
+                            <div>${statusBadge}</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="text-muted small fw-bold">MOTIVO DE LA CONSULTA</label>
+                            <div class="p-3 bg-light rounded border text-secondary" style="white-space: pre-wrap;">${data.motivo_consulta || 'Sin motivo especificado.'}</div>
+                        </div>
+                    </div>
                 `;
 
                 if (data.estado === 'pendiente') {
@@ -311,17 +481,19 @@ document.addEventListener('DOMContentLoaded', function() {
                         <button type="button" class="btn btn-danger" id="cancelarBtn" data-id="${data.id_cita}"><i class="fas fa-times me-1"></i> Cancelar Cita</button>
                         <button type="button" class="btn btn-warning" id="reagendarBtn" data-id="${data.id_cita}"><i class="fas fa-edit me-1"></i> Reagendar</button>
                     `;
-                    document.getElementById('reagendarBtn').addEventListener('click', function() {
-                        viewCitaModal?.hide();
+                    document.getElementById('reagendarBtn')?.addEventListener('click', function() {
+                        modalInstance?.hide();
                         openModalForEdit(this.dataset.id);
                     });
-                    document.getElementById('cancelarBtn').addEventListener('click', function() {
-                        viewCitaModal.hide();
+                    document.getElementById('cancelarBtn')?.addEventListener('click', function() {
+                        modalInstance?.hide();
                         cancelAppointment(this.dataset.id);
                     });
                 }
             })
-            .catch(error => modalContent.innerHTML = `<div class="alert alert-danger">${error}</div>`);
+            .catch(error => {
+                modalContent.innerHTML = `<div class="alert alert-danger"><i class="fas fa-exclamation-triangle me-2"></i>${error.message || error}</div>`;
+            });
     };
 
     const openModalForEdit = (citaId) => {
@@ -337,7 +509,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 $('#id_paciente').append(new Option(data.paciente_nombre, data.id_paciente, true, true)).trigger('change').prop('disabled', true);
 
                 $('#fecha_cita').val(data.fecha_cita);
-                flatpickr("#fecha_cita").setDate(data.fecha_cita, true);
+                if (window.flatpickrInstance) {
+                    window.flatpickrInstance.setDate(data.fecha_cita, true);
+                }
                 $('#motivo_consulta').val(data.motivo_consulta);
 
                 loadAvailableSlots(data.id_medico, data.fecha_cita);
@@ -367,16 +541,21 @@ document.addEventListener('DOMContentLoaded', function() {
         submitBtn.disabled = true;
         submitBtn.querySelector('.spinner-border').classList.remove('d-none');
 
+        const csrfToken = getCsrfToken();
+        const headers = { 'Content-Type': 'application/json' };
+        if (csrfToken) headers['X-CSRFToken'] = csrfToken;
+
         fetch(url, {
             method: method,
-            headers: { 'Content-Type': 'application/json' },
+            headers: headers,
             body: JSON.stringify(formData)
         })
         .then(response => response.ok ? response.json() : response.json().then(err => Promise.reject(err)))
         .then(data => {
             citaModal.hide();
-            showAlert(data.message, 'success');
+            showAlert(data.message || 'Cita procesada exitosamente', 'success');
             calendar.refetchEvents();
+            updateCounters();
         })
         .catch(error => showAlert(error.error || 'Error en la operación.', 'danger'))
         .finally(() => {
@@ -400,13 +579,21 @@ document.addEventListener('DOMContentLoaded', function() {
     const cancelAppointment = (citaId) => {
         if (!confirm('¿Está seguro de que desea cancelar esta cita?')) return;
 
-        fetch(`/api/citas/${citaId}/cancel`, { method: 'PATCH' })
-            .then(response => response.ok ? response.json() : response.json().then(err => Promise.reject(err)))
-            .then(data => {
-                showAlert(data.message, 'success');
-                calendar.refetchEvents();
-            })
-            .catch(error => showAlert(error.error || 'Error al cancelar la cita.', 'danger'));
+        const csrfToken = getCsrfToken();
+        const headers = { 'Content-Type': 'application/json' };
+        if (csrfToken) headers['X-CSRFToken'] = csrfToken;
+
+        fetch(`/api/citas/${citaId}/cancel`, { 
+            method: 'PATCH',
+            headers: headers
+        })
+        .then(response => response.ok ? response.json() : response.json().then(err => Promise.reject(err)))
+        .then(data => {
+            showAlert(data.message || 'Cita cancelada correctamente', 'success');
+            calendar.refetchEvents();
+            updateCounters();
+        })
+        .catch(error => showAlert(error.error || 'Error al cancelar la cita.', 'danger'));
     };
 
     const handleEventDrop = (info) => {
@@ -419,21 +606,26 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
+        const csrfToken = getCsrfToken();
+        const headers = { 'Content-Type': 'application/json' };
+        if (csrfToken) headers['X-CSRFToken'] = csrfToken;
+
         fetch(`/api/citas/${id}/reschedule`, {
             method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
+            headers: headers,
             body: JSON.stringify({ fecha_cita: newFecha, hora_cita: newHora })
         })
         .then(response => response.ok ? response.json() : response.json().then(err => Promise.reject(err)))
-        .then(data => showAlert(data.message, 'success'))
+        .then(data => {
+            showAlert(data.message || 'Cita reagendada con éxito', 'success');
+            updateCounters();
+        })
         .catch(error => {
             showAlert(error.error || 'No se pudo reagendar. El horario podría no ser válido.', 'danger');
             info.revert();
         });
     };
 
-    // Iniciar la aplicación
-    // select2-resize-fix: fuerza a Select2 a recalcular anchos después del layout
     function forceSelect2Resize() {
         setTimeout(function() {
             window.dispatchEvent(new Event('resize'));

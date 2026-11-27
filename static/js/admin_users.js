@@ -90,11 +90,61 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function setupFormValidation() {
-        // Validación de cédula (8 dígitos)
+        // Validación y auto-formato de cédula: al teclear cualquier número o letra se antepone automáticamente "V-"
+        let isDeletingCedula = false;
+
+        elements.cedula.addEventListener('keydown', function(e) {
+            if (e.key === 'Backspace' || e.key === 'Delete') {
+                isDeletingCedula = true;
+                if (/^[VEGJ]-?$/i.test(this.value.trim())) {
+                    this.value = '';
+                    this.setCustomValidity('');
+                }
+            } else {
+                isDeletingCedula = false;
+            }
+        });
+
         elements.cedula.addEventListener('input', function() {
-            const value = this.value.trim();
-            if (value && (!/^\d{8}$/.test(value))) {
-                this.setCustomValidity('La cédula debe tener 8 dígitos numéricos');
+            let raw = this.value.toUpperCase();
+
+            // Si se borró todo el campo
+            if (!raw.trim()) {
+                this.value = '';
+                this.setCustomValidity('');
+                return;
+            }
+
+            // Permitir borrado fluido sin forzar re-inserción inmediata si el usuario está borrando hacia la izquierda
+            if (isDeletingCedula && /^[VEGJ]-?$/.test(raw)) {
+                this.value = '';
+                this.setCustomValidity('');
+                return;
+            }
+
+            let prefix = 'V';
+            let digits = '';
+
+            const matchPrefix = raw.match(/^[VEGJ]/);
+            if (matchPrefix) {
+                prefix = matchPrefix[0];
+                digits = raw.substring(1).replace(/\D/g, '');
+            } else {
+                digits = raw.replace(/\D/g, '');
+            }
+
+            // Limitar a máximo 9 dígitos
+            digits = digits.substring(0, 9);
+
+            if (digits.length > 0) {
+                this.value = `${prefix}-${digits}`;
+            } else {
+                this.value = `${prefix}-`;
+            }
+
+            const trimmed = this.value.trim();
+            if (trimmed && !/^[VEGJ]-\d{5,9}$/.test(trimmed)) {
+                this.setCustomValidity('Formato inválido. Ingrese la cédula como V-17457824');
             } else {
                 this.setCustomValidity('');
             }

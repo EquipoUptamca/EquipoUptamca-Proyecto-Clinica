@@ -28,6 +28,7 @@
     <script src="{{ url_for('static', filename='js/live_chat.js') }}"></script>
     <script>
         window.CHATBOT_ROLE = "{{ session.get('tipo_usuario', 'admin') }}";
+        window.CHATBOT_USER_ID = "{{ session.get('id_usuario', '') }}";
     </script>
     <script src="{{ url_for('static', filename='js/chatbot_core.js') }}"></script>
     

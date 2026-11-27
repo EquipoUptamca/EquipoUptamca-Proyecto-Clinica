@@ -80,6 +80,112 @@
 </div>
 </div>
 
+<!-- Modal: Confirmar Cita -->
+<div class="modal modal-confirm hidden" id="confirm-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2><i class="fas fa-check-circle modal-icon"></i> Confirmar Cita</h2>
+            <button type="button" class="close-btn" id="close-modal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>¿Está seguro de que desea confirmar la siguiente cita médica?</p>
+            <div class="cita-details-modal">
+                <p><strong>Paciente:</strong> <span id="modal-paciente"></span></p>
+                <p><strong>Fecha:</strong> <span id="modal-fecha"></span></p>
+                <p><strong>Hora:</strong> <span id="modal-hora"></span></p>
+                <p><strong>Motivo:</strong> <span id="modal-motivo"></span></p>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-secondary" id="cancel-confirm">Cancelar</button>
+            <button type="button" class="btn-primary" id="confirm-cita">Confirmar Cita</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Fórmula / Medicamentos -->
+<div class="modal modal-formula hidden" id="formula-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2><i class="fas fa-pills modal-icon"></i> Asignar Fórmula / Medicamentos</h2>
+            <button type="button" class="close-btn" id="close-formula-modal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="formula-patient-banner">
+                <div class="medicamento-grid">
+                    <div class="form-group">
+                        <label><i class="fas fa-user-injured" style="color:var(--color-primary, #1a936f); margin-right:0.35rem;"></i>Paciente</label>
+                        <input type="text" id="formula-paciente" readonly />
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-calendar-alt" style="color:var(--color-primary, #1a936f); margin-right:0.35rem;"></i>Fecha y Hora de Consulta</label>
+                        <div class="formula-date-time-group">
+                            <input type="text" id="formula-fecha" readonly />
+                            <input type="text" id="formula-hora" readonly />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="medicamentos-header">
+                <h4><i class="fas fa-prescription-bottle-alt" style="color:var(--color-primary, #1a936f);"></i> Medicamentos Recetados</h4>
+                <button type="button" class="btn-add-medication" id="add-medicamento-btn">
+                    <i class="fas fa-plus"></i> Agregar Medicamento
+                </button>
+            </div>
+            <div class="medicamentos-container" id="medicamentos-container"></div>
+            <div class="form-message" id="formula-message"></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-secondary" id="cancel-formula">Cancelar</button>
+            <button type="button" class="btn-primary" id="save-formula"><i class="fas fa-save"></i> Guardar Fórmula</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Diagnóstico -->
+<div class="modal modal-diagnostico hidden" id="diagnostico-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2><i class="fas fa-notes-medical modal-icon"></i> Diagnóstico de la Consulta</h2>
+            <button type="button" class="close-btn" id="close-diagnostico-modal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="formula-patient-banner">
+                <div class="medicamento-grid">
+                    <div class="form-group">
+                        <label><i class="fas fa-user-injured" style="color:var(--color-primary, #1a936f); margin-right:0.35rem;"></i>Paciente</label>
+                        <input type="text" id="diagnostico-paciente" readonly />
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-calendar-alt" style="color:var(--color-primary, #1a936f); margin-right:0.35rem;"></i>Fecha y Hora</label>
+                        <div class="formula-date-time-group">
+                            <input type="text" id="diagnostico-fecha" readonly />
+                            <input type="text" id="diagnostico-hora" readonly />
+                        </div>
+                    </div>
+                    <div class="form-group full-width">
+                        <label><i class="fas fa-comment-medical" style="color:var(--color-primary, #1a936f); margin-right:0.35rem;"></i>Motivo de Consulta</label>
+                        <input type="text" id="diagnostico-motivo" readonly />
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="diagnostico-enfermedad">Enfermedad o Causa Principal *</label>
+                <input type="text" id="diagnostico-enfermedad" placeholder="Ej. Hipertensión arterial, Infección respiratoria..." />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label for="diagnostico-descripcion">Descripción de Síntomas y Observaciones</label>
+                <textarea id="diagnostico-descripcion" placeholder="Describa hallazgos clínicos, síntomas y plan de tratamiento..."></textarea>
+            </div>
+            <div class="form-message" id="diagnostico-message"></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-secondary" id="cancel-diagnostico">Cancelar</button>
+            <button type="button" class="btn-primary" id="save-diagnostico"><i class="fas fa-save"></i> Guardar Diagnóstico</button>
+        </div>
+    </div>
+</div>
+
 {% endblock %}
 
 {% block page_scripts %}

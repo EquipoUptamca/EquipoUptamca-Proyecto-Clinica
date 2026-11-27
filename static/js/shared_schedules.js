@@ -2,6 +2,11 @@ document.addEventListener('DOMContentLoaded', function() {
     // Variables globales
     let currentDoctorId = null;
     const apiBaseUrl = '/api';
+
+    // Determinar si el usuario puede editar horarios (Admin sí, Recepción solo lectura)
+    const canEdit = typeof window.CAN_EDIT_SCHEDULES !== 'undefined'
+        ? Boolean(window.CAN_EDIT_SCHEDULES)
+        : !window.location.pathname.includes('recep');
     
     // Elementos del DOM
     const doctorSelect = document.getElementById('doctorSelect');
@@ -62,6 +67,12 @@ document.addEventListener('DOMContentLoaded', function() {
         return days[dayNumber] || 'Desconocido';
     }
     
+    // Obtener token CSRF para peticiones seguras
+    function getCsrfToken() {
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.getAttribute('content') : '';
+    }
+
     // Mostrar notificación
     function showNotification(message, isSuccess = true) {
         if (isSuccess && successToast) {
@@ -69,17 +80,40 @@ document.addEventListener('DOMContentLoaded', function() {
             if (successMessage) {
                 successMessage.textContent = message;
                 successToast.show();
+                return;
             }
         } else if (errorToast) {
             const errorMessage = document.getElementById('errorMessage');
             if (errorMessage) {
                 errorMessage.textContent = message;
                 errorToast.show();
+                return;
             }
-        } else {
-            // Fallback: usar alert si los toasts no están disponibles
-            alert(message);
         }
+
+        // Notificación flotante automática
+        let container = document.getElementById('scheduleToastContainer');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'scheduleToastContainer';
+            container.className = 'toast-container position-fixed top-0 end-0 p-3';
+            container.style.zIndex = '9999';
+            document.body.appendChild(container);
+        }
+        const toastEl = document.createElement('div');
+        toastEl.className = `toast align-items-center text-white ${isSuccess ? 'bg-success' : 'bg-danger'} border-0 show shadow`;
+        toastEl.setAttribute('role', 'alert');
+        toastEl.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body fw-semibold"><i class="fas ${isSuccess ? 'fa-check-circle' : 'fa-exclamation-circle'} me-2"></i>${message}</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        `;
+        container.appendChild(toastEl);
+        setTimeout(() => {
+            toastEl.classList.remove('show');
+            setTimeout(() => toastEl.remove(), 400);
+        }, 3500);
     }
 
     // Función para mostrar modal de confirmación
@@ -223,29 +257,39 @@ document.addEventListener('DOMContentLoaded', function() {
                             timeText.className = 'schedule-time';
                             const startTime = schedule.hora_inicio ? schedule.hora_inicio.substring(0, 5) : '--:--';
                             const endTime = schedule.hora_fin ? schedule.hora_fin.substring(0, 5) : '--:--';
-                            timeText.innerHTML = `<i class="bi bi-clock me-1"></i>${startTime} - ${endTime}`;
-
-                            const actions = document.createElement('div');
-                            actions.className = 'schedule-actions btn-group';
-
-                            const editBtn = document.createElement('button');
-                            editBtn.className = 'btn btn-sm btn-outline-primary action-btn';
-                            editBtn.innerHTML = '<i class="bi bi-pencil"></i>';
-                            editBtn.title = 'Editar';
-                            const augmentedSchedule = { ...schedule, dia_semana_num: day };
-                            editBtn.onclick = () => openEditModal(schedule.id_horario, augmentedSchedule);
-
-                            const deleteBtn = document.createElement('button');
-                            deleteBtn.className = 'btn btn-sm btn-outline-danger action-btn';
-                            deleteBtn.innerHTML = '<i class="bi bi-trash"></i>';
-                            deleteBtn.title = 'Eliminar';
-                            deleteBtn.onclick = () => deleteSchedule(schedule.id_horario);
-
-                            actions.appendChild(editBtn);
-                            actions.appendChild(deleteBtn);
+                            timeText.innerHTML = `<i class="fas fa-clock me-1"></i>${startTime} - ${endTime}`;
 
                             timeSlot.appendChild(timeText);
-                            timeSlot.appendChild(actions);
+
+                            if (canEdit) {
+                                const actions = document.createElement('div');
+                                actions.className = 'schedule-actions';
+
+                                const editBtn = document.createElement('button');
+                                editBtn.type = 'button';
+                                editBtn.className = 'action-btn weekly-edit';
+                                editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+                                editBtn.title = 'Editar Horario';
+                                const augmentedSchedule = { ...schedule, dia_semana_num: day };
+                                editBtn.onclick = (e) => {
+                                    e.stopPropagation();
+                                    openEditModal(schedule.id_horario, augmentedSchedule);
+                                };
+
+                                const deleteBtn = document.createElement('button');
+                                deleteBtn.type = 'button';
+                                deleteBtn.className = 'action-btn weekly-delete';
+                                deleteBtn.innerHTML = '<i class="fas fa-trash-alt"></i>';
+                                deleteBtn.title = 'Eliminar Horario';
+                                deleteBtn.onclick = (e) => {
+                                    e.stopPropagation();
+                                    deleteSchedule(schedule.id_horario);
+                                };
+
+                                actions.appendChild(editBtn);
+                                actions.appendChild(deleteBtn);
+                                timeSlot.appendChild(actions);
+                            }
 
                             cardBody.appendChild(timeSlot);
                         });
@@ -309,31 +353,28 @@ document.addEventListener('DOMContentLoaded', function() {
                     const endCell = document.createElement('td');
                     endCell.innerHTML = `<i class="bi bi-clock me-1"></i>${schedule.hora_fin || '--:--'}`;
                     
-                    const actionsCell = document.createElement('td');
-                    actionsCell.className = 'text-end';
-                    
-                    const btnGroup = document.createElement('div');
-                    btnGroup.className = 'btn-group';
-                    
-                    const editBtn = document.createElement('button');
-                    editBtn.className = 'btn btn-sm btn-outline-primary me-1';
-                    editBtn.innerHTML = '<i class="bi bi-pencil"></i> Editar';
-                    editBtn.onclick = () => openEditModal(schedule.id_horario, schedule);
-                    
-                    const deleteBtn = document.createElement('button');
-                    deleteBtn.className = 'btn btn-sm btn-outline-danger';
-                    deleteBtn.innerHTML = '<i class="bi bi-trash"></i>';
-                    deleteBtn.onclick = () => deleteSchedule(schedule.id_horario);
-                    
-                    btnGroup.appendChild(editBtn);
-                    btnGroup.appendChild(deleteBtn);
-                    actionsCell.appendChild(btnGroup);
-                    
-                    row.appendChild(idCell);
-                    row.appendChild(dayCell);
-                    row.appendChild(startCell);
-                    row.appendChild(endCell);
-                    row.appendChild(actionsCell);
+                    if (canEdit) {
+                        const actionsCell = document.createElement('td');
+                        actionsCell.className = 'text-end';
+                        
+                        const btnGroup = document.createElement('div');
+                        btnGroup.className = 'btn-group';
+                        
+                        const editBtn = document.createElement('button');
+                        editBtn.className = 'btn btn-sm btn-outline-primary me-1';
+                        editBtn.innerHTML = '<i class="bi bi-pencil"></i> Editar';
+                        editBtn.onclick = () => openEditModal(schedule.id_horario, schedule);
+                        
+                        const deleteBtn = document.createElement('button');
+                        deleteBtn.className = 'btn btn-sm btn-outline-danger';
+                        deleteBtn.innerHTML = '<i class="bi bi-trash"></i>';
+                        deleteBtn.onclick = () => deleteSchedule(schedule.id_horario);
+                        
+                        btnGroup.appendChild(editBtn);
+                        btnGroup.appendChild(deleteBtn);
+                        actionsCell.appendChild(btnGroup);
+                        row.appendChild(actionsCell);
+                    }
                     
                     scheduleList.appendChild(row);
                 });
@@ -492,12 +533,28 @@ document.addEventListener('DOMContentLoaded', function() {
         const editModalElement = document.getElementById('editModal');
         if (!editModalElement) return;
         
-        const modal = new bootstrap.Modal(editModalElement);
+        const modal = bootstrap.Modal.getOrCreateInstance(editModalElement);
         
+        const errorMsgEl = document.getElementById('editErrorMsg');
+        if (errorMsgEl) errorMsgEl.classList.add('d-none');
+
         document.getElementById('editId').value = scheduleId;
-        document.getElementById('editDay').value = scheduleData.dia_semana || scheduleData.dia_semana_num;
-        document.getElementById('editStartTime').value = scheduleData.hora_inicio;
-        document.getElementById('editEndTime').value = scheduleData.hora_fin;
+
+        // Determinar número de día (1=Lunes ... 7=Domingo)
+        let dayVal = scheduleData.dia_semana_num || scheduleData.dia_semana;
+        if (typeof dayVal === 'string' && !/^\d+$/.test(dayVal)) {
+            const dayMap = {
+                'lunes': 1, 'martes': 2, 'miércoles': 3, 'miercoles': 3,
+                'jueves': 4, 'viernes': 5, 'sábado': 6, 'sabado': 6, 'domingo': 7
+            };
+            dayVal = dayMap[dayVal.toLowerCase().trim()] || 1;
+        }
+        document.getElementById('editDay').value = String(dayVal);
+
+        const startTime = (scheduleData.hora_inicio || '').substring(0, 5);
+        const endTime = (scheduleData.hora_fin || '').substring(0, 5);
+        document.getElementById('editStartTime').value = startTime;
+        document.getElementById('editEndTime').value = endTime;
         
         modal.show();
     }
@@ -526,27 +583,41 @@ document.addEventListener('DOMContentLoaded', function() {
                 hora_inicio: startTime,
                 hora_fin: endTime
             };
-            
+
+            const csrfToken = getCsrfToken();
+            const headers = {
+                'Content-Type': 'application/json'
+            };
+            if (csrfToken) {
+                headers['X-CSRFToken'] = csrfToken;
+            }
+
+            const errorMsgEl = document.getElementById('editErrorMsg');
+            if (errorMsgEl) errorMsgEl.classList.add('d-none');
+
+            saveChangesBtn.disabled = true;
+            saveChangesBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Guardando...';
+
             fetch(`${apiBaseUrl}/horarios/${scheduleId}`, {
                 method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
+                headers: headers,
                 body: JSON.stringify(scheduleData)
             })
             .then(response => {
                 if (!response.ok) {
-                    return response.json().then(err => { throw new Error(err.error || 'Error del servidor'); });
+                    return response.json().then(err => { 
+                        throw new Error(err.error || err.detalle || 'Error del servidor'); 
+                    });
                 }
                 return response.json();
             })
             .then(data => {
-                showNotification('Horario actualizado exitosamente');
+                showNotification(data.message || 'Horario actualizado exitosamente');
                 
                 // Cerrar modal
                 const modalElement = document.getElementById('editModal');
                 if (modalElement) {
-                    const modal = bootstrap.Modal.getInstance(modalElement);
+                    const modal = bootstrap.Modal.getInstance(modalElement) || bootstrap.Modal.getOrCreateInstance(modalElement);
                     if (modal) modal.hide();
                 }
                 
@@ -556,21 +627,37 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .catch(error => {
                 console.error('Error al actualizar horario:', error);
-                showNotification(error.message || 'Error al actualizar horario', false);
+                if (errorMsgEl) {
+                    errorMsgEl.textContent = error.message || 'Error al actualizar horario';
+                    errorMsgEl.classList.remove('d-none');
+                } else {
+                    showNotification(error.message || 'Error al actualizar horario', false);
+                }
+            })
+            .finally(() => {
+                saveChangesBtn.disabled = false;
+                saveChangesBtn.innerHTML = '<i class="fas fa-save me-1"></i> Guardar Cambios';
             });
         });
     }
     
     // Eliminar horario
     function deleteSchedule(scheduleId) {
-        showConfirmation('¿Está seguro de que desea eliminar este horario?', () => {
+        showConfirmation('¿Está seguro de que desea eliminar este bloque de horario?', () => {
             performDelete(scheduleId);
         });
     }
 
     function performDelete(scheduleId) {
+        const csrfToken = getCsrfToken();
+        const headers = {};
+        if (csrfToken) {
+            headers['X-CSRFToken'] = csrfToken;
+        }
+
         fetch(`${apiBaseUrl}/horarios/${scheduleId}`, {
-            method: 'DELETE'
+            method: 'DELETE',
+            headers: headers
         })
         .then(response => {
             if (!response.ok) {
@@ -579,7 +666,7 @@ document.addEventListener('DOMContentLoaded', function() {
             return response.json();
         })
         .then(data => {
-            showNotification('Horario eliminado exitosamente');
+            showNotification(data.message || 'Horario eliminado exitosamente', true);
             // Recargar las vistas
             loadWeeklySchedule(currentDoctorId);
             loadScheduleList(currentDoctorId);

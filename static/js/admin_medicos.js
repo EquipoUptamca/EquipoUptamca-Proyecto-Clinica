@@ -187,6 +187,9 @@ $(document).ready(function() {
         });
     };
 
+    // Cache de usuarios disponibles para promover
+    let usuariosParaMedicoMap = {};
+
     // Cargar usuarios que pueden ser promovidos a médicos
     const loadUsuariosParaMedico = () => {
         const userSelect = $('#id_usuario');
@@ -198,21 +201,32 @@ $(document).ready(function() {
                 return response.json();
             })
             .then(users => {
+                usuariosParaMedicoMap = {};
                 userSelect.html('<option value="">Seleccione un usuario</option>');
-                if (users.length > 0) {
+                if (users && users.length > 0) {
                     users.forEach(user => {
+                        usuariosParaMedicoMap[user.id_usuario] = user;
+                        const cedulaDisplay = user.cedula ? ` - C.I: ${user.cedula}` : '';
                         const option = $('<option>')
                             .val(user.id_usuario)
-                            .text(`${user.nombre_completo} (C.I: ${user.cedula})`);
-                        
-                        // Almacenar datos adicionales en el elemento de la opción
-                        option.data('telefono', user.telefono || '');
-                        option.data('correo', user.gmail || '');
+                            .text(`${user.nombre_completo}${cedulaDisplay}`)
+                            .attr('data-telefono', user.telefono || '')
+                            .attr('data-correo', user.gmail || '');
 
                         userSelect.append(option);
                     });
+                } else {
+                    userSelect.append('<option value="" disabled>No hay nuevos usuarios con rol de médico pendientes</option>');
                 }
                 userSelect.prop('disabled', false);
+
+                // Si ya había una selección activa, refrescar los campos
+                const currentVal = userSelect.val();
+                if (currentVal && usuariosParaMedicoMap[currentVal]) {
+                    const u = usuariosParaMedicoMap[currentVal];
+                    $('#telefono').val(u.telefono || '');
+                    $('#correo').val(u.gmail || '');
+                }
             })
             .catch(error => {
                 console.error('Error:', error);
@@ -220,7 +234,11 @@ $(document).ready(function() {
             });
     };
 
-   // ... (código anterior se mantiene igual)
+// Función auxiliar para obtener el token CSRF
+const getCsrfToken = () => {
+    const metaTag = document.querySelector('meta[name="csrf-token"]');
+    return metaTag ? metaTag.getAttribute('content') : '';
+};
 
 // 4. Manejo del modal y formulario (VERSIÓN CORREGIDA)
 const setupMedicoModal = (table) => {
@@ -228,13 +246,19 @@ const setupMedicoModal = (table) => {
     const medicoForm = $('#medicoForm');
     
     // Autocompletar teléfono y correo al seleccionar usuario
-    $('#id_usuario').change(function() {
-        const selectedOption = $(this).find('option:selected');
-        const telefono = selectedOption.data('telefono') || '';
-        const correo = selectedOption.data('correo') || '';
-
-        $('#telefono').val(telefono);
-        $('#correo').val(correo);
+    $('#id_usuario').on('change', function() {
+        const userId = $(this).val();
+        $(this).removeClass('is-invalid');
+        const user = usuariosParaMedicoMap[userId];
+        if (user) {
+            $('#telefono').val(user.telefono || '');
+            $('#correo').val(user.gmail || '');
+        } else {
+            const selectedOption = $(this).find('option:selected');
+            $('#telefono').val(selectedOption.attr('data-telefono') || '');
+            $('#correo').val(selectedOption.attr('data-correo') || '');
+        }
+        $('#correo, #telefono').removeClass('is-invalid');
     });
     
     // Validación del formulario (CORREGIDO)
@@ -244,6 +268,7 @@ const setupMedicoModal = (table) => {
         
         // Reiniciar validación
         $(this).removeClass('was-validated');
+        $('.is-invalid').removeClass('is-invalid');
         
         // Validar campos obligatorios según el modo (crear/editar)
         let isValid = true;
@@ -273,15 +298,16 @@ const setupMedicoModal = (table) => {
             isValid = false;
         }
         
-        // Validar email si está presente
+        // Validar email solo si está presente
         const email = $('#correo').val().trim();
         if (email && !isValidEmail(email)) {
             $('#correo').addClass('is-invalid');
             isValid = false;
+        } else {
+            $('#correo').removeClass('is-invalid');
         }
         
         if (!isValid) {
-            $(this).addClass('was-validated');
             return;
         }
         
@@ -312,12 +338,18 @@ const setupMedicoModal = (table) => {
         $('#saveText').text('Guardando...');
         $('button[type="submit"]').prop('disabled', true);
         
+        const csrfToken = getCsrfToken();
+        const headers = {
+            'Content-Type': 'application/json',
+        };
+        if (csrfToken) {
+            headers['X-CSRFToken'] = csrfToken;
+        }
+
         // Enviar datos
         fetch(url, {
             method: method,
-            headers: {
-                'Content-Type': 'application/json',
-            },
+            headers: headers,
             body: JSON.stringify(formData)
         })
         .then(response => {
@@ -331,6 +363,7 @@ const setupMedicoModal = (table) => {
         .then(data => {
             table.ajax.reload(null, false);
             medicoModal.hide();
+            loadUsuariosParaMedico();
             showAlert(data.message || `Médico ${id ? 'actualizado' : 'creado'} exitosamente`, 'success');
         })
         .catch(error => {
@@ -436,8 +469,13 @@ const setupMedicoModal = (table) => {
                 buttonText: `Sí, ${action}`,
                 buttonClass: action === 'desactivar' ? 'btn-danger' : 'btn-success',
                 onConfirm: () => {
+                    const csrfToken = getCsrfToken();
+                    const headers = {};
+                    if (csrfToken) headers['X-CSRFToken'] = csrfToken;
+
                     fetch(`/api/medicos/${id}`, {
-                        method: 'DELETE'
+                        method: 'DELETE',
+                        headers: headers
                     })
                     .then(response => {
                         if (!response.ok) return response.json().then(err => { throw err; });
@@ -548,8 +586,8 @@ const setupMedicoModal = (table) => {
             $(this).val(value);
         });
 
-        $('#correo').on('blur', function() {
-            const email = $(this).val();
+        $('#correo').on('input blur', function() {
+            const email = $(this).val().trim();
             if (email && !isValidEmail(email)) {
                 $(this).addClass('is-invalid');
             } else {

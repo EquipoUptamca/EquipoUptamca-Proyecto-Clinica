@@ -615,3 +615,240 @@ body #chat-send-btn:active {
     50%  { transform: translate(0px, -50%); }
     100% { transform: translate(-90px, -50%); }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   MEDIBOT v2 — Nuevos elementos (cabecera, no leídos, hora, botones)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* El FAB ahora es <button>: neutralizar estilos nativos */
+button.chatbot-fab {
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    outline-offset: 3px;
+}
+
+.chatbot-fab:focus-visible {
+    outline: 3px solid var(--accent-color, #f1c40f);
+}
+
+.robot-icon,
+.robot-head,
+.robot-antenna,
+.robot-eyes,
+.robot-body {
+    display: block;
+}
+
+.chatbot-unread {
+    position: absolute;
+    top: -4px;
+    left: -4px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #e74c3c;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+    box-shadow: 0 0 0 2px #fff;
+    animation: chatbot-pop 0.3s ease-out;
+}
+
+.chatbot-unread[hidden] { display: none; }
+
+@keyframes chatbot-pop {
+    from { transform: scale(0); }
+    to { transform: scale(1); }
+}
+
+/* Cabecera */
+.chat-header {
+    padding: 8px 12px 8px 15px;
+    gap: 8px;
+    min-height: 48px;
+}
+
+.chat-header h5 {
+    min-width: 0;
+    flex-wrap: wrap;
+    row-gap: 0;
+}
+
+.chat-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    font-weight: 400;
+    opacity: 0.9;
+}
+
+.chat-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #2ecc71;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+.chat-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.chat-header-btn {
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    color: #fff;
+    cursor: pointer;
+    opacity: 0.85;
+    font-size: 0.95rem;
+    transition: background-color 0.2s, opacity 0.2s;
+}
+
+.chat-header-btn.chat-close-btn { font-size: 1.6rem; }
+
+.chat-header-btn:hover,
+.chat-header-btn:focus-visible {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.18);
+    outline: none;
+}
+
+/* Mensajes con hora debajo */
+.message {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.message.user { align-items: flex-end; }
+
+.message-content {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.message-content ul,
+.message-content ol {
+    margin: 6px 0;
+    padding-left: 1.1rem;
+}
+
+.message-content .chat-results-list { padding-left: 0; }
+
+.message-time {
+    font-size: 0.68rem;
+    color: var(--text-light, #888);
+    margin: 3px 6px 0;
+}
+
+.chat-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--primary-soft, #e6f4ef);
+    color: var(--primary-dark, #0f5b43);
+    font-size: 0.7rem;
+    font-weight: 600;
+    vertical-align: middle;
+}
+
+.chat-results-list li small { color: var(--text-light, #6c757d); }
+
+/* Botones dentro de los mensajes (humano / reintentar) */
+.chat-inline-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--primary-color);
+    background: #fff;
+    color: var(--primary-dark, var(--primary-color));
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.chat-inline-btn:hover { background: var(--primary-soft, #e6f4ef); }
+
+.chat-inline-btn--primary {
+    background: var(--primary-color);
+    color: #fff;
+}
+
+.chat-inline-btn--primary:hover {
+    background: var(--primary-dark, var(--primary-color));
+    color: #fff;
+}
+
+/* Sugerencias: hover y foco */
+.chat-suggestions button:hover,
+.suggestion-btn:hover,
+.suggestion-item:hover,
+.chat-suggestions button:focus-visible {
+    background-color: var(--primary-color);
+    color: #fff;
+    outline: none;
+}
+
+/* Envío deshabilitado mientras responde */
+body #chat-send-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.chat-widget.dragging {
+    transition: none;
+    user-select: none;
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 600px) {
+    .chat-widget {
+        height: min(560px, calc(100dvh - 110px));
+        max-height: calc(100vh - 110px);
+        bottom: 95px;
+        right: 12px;
+        left: 12px;
+        border-radius: 14px;
+    }
+
+    .chat-header { cursor: default; }
+    .chat-suggestions { max-height: 96px; padding: 6px 8px; gap: 6px; }
+    .chat-suggestions button,
+    .suggestion-btn,
+    .suggestion-item { font-size: 0.8rem; padding: 6px 11px; }
+    .chat-footer { padding: 0.5rem; }
+    body .chat-input { padding: 6px 4px; }
+    .message { max-width: 92%; }
+}
+
+@media (max-width: 360px) {
+    .chat-status { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .waving-hand,
+    .chat-fake-placeholder,
+    .message-content,
+    .typing-indicator span { animation: none; }
+}

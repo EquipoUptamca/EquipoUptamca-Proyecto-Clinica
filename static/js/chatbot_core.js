@@ -1,183 +1,294 @@
-// chatbot_core.js - MediBot unificado (admin, doctor, reception)
-// Uso: <script src="chatbot_core.js"></script>
-//      <script>initChatbot({role: 'admin', suggestions: [...], features: {userSearch: true}});</script>
+// chatbot_core.js - MediBot unificado para usuarios autenticados (admin, médico, recepción, paciente)
+// Uso: se inicializa solo con window.CHATBOT_ROLE, o manualmente con
+//      initChatbot({role: 'admin', suggestions: [...], features: {userSearch: true}});
+//
+// Funciones:
+//  - Historial persistente durante la sesión (sessionStorage) por usuario/rol.
+//  - Indicador de "escribiendo", hora en cada mensaje y bloqueo de doble envío.
+//  - Sugerencias contextuales enviadas por el servidor tras cada respuesta.
+//  - Búsqueda interactiva de usuarios (admin) y pacientes (admin/recepción).
+//  - Botón para reiniciar la conversación, cerrar con Escape y contador de no leídos.
+//  - Historial de mensajes enviados con flechas ↑/↓.
 
-(function() {
+(function () {
     'use strict';
 
-    window.initChatbot = function(config) {
-        if (window.__chatbotInitialized) {
-            return;
-        }
-        window.__chatbotInitialized = true;
-        
-        config = config || {};
-        const role = config.role || 'admin';
-        const suggestions = config.suggestions || [];
-        const enableUserSearch = (config.features || {}).userSearch === true;
-        const customWelcome = config.customWelcome || null;
+    const MAX_HISTORY = 60;
+    const REQUEST_TIMEOUT_MS = 15000;
 
-        // Elementos del DOM
+    const DEFAULT_SUGGESTIONS = {
+        admin: ['Resumen del sistema', 'Citas de hoy', 'Buscar usuario', 'Médicos sin horario', '¿Cómo registro un médico?'],
+        recepcion: ['Citas de hoy', 'Médicos de turno hoy', 'Buscar paciente', 'Agendar nueva cita', 'Citas pendientes'],
+        medico: ['Mis citas de hoy', 'Mi próxima cita', 'Mi horario', 'Mis estadísticas', 'Mis pacientes'],
+        paciente: ['Mis próximas citas', 'Especialidades disponibles', '¿Cómo solicito una cita?', 'Actualizar mi perfil'],
+    };
+
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function nowLabel() {
+        return new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function getCsrfToken() {
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.getAttribute('content') || '' : '';
+    }
+
+    window.initChatbot = function (config) {
+        if (window.__chatbotInitialized) return;
+
+        config = config || {};
+        const role = String(config.role || window.CHATBOT_ROLE || 'admin').toLowerCase();
+        let baseSuggestions = (config.suggestions && config.suggestions.length)
+            ? config.suggestions
+            : (DEFAULT_SUGGESTIONS[role] || DEFAULT_SUGGESTIONS.admin);
+        const features = config.features || {};
+        const enableUserSearch = features.userSearch === true || (features.userSearch !== false && role === 'admin');
+        const enablePatientSearch = role === 'admin' || role === 'recepcion';
+        const customWelcome = config.customWelcome || null;
+        const storageKey = 'medibot:' + role + ':' + (window.CHATBOT_USER_ID || 'anon');
+
         const fab = document.getElementById('chatbot-fab');
         const widget = document.getElementById('chat-widget');
         const closeBtn = document.getElementById('chat-close-btn');
+        const clearBtn = document.getElementById('chat-clear-btn');
         const messagesContainer = document.getElementById('chat-messages');
         const input = document.getElementById('chat-input-field');
         const sendBtn = document.getElementById('chat-send-btn');
         const suggestionsContainer = document.getElementById('chat-suggestions');
+        const unreadBadge = document.getElementById('chatbot-unread');
 
-        if (!fab || !widget || !messagesContainer) {
-            console.warn('[chatbot_core] Faltan elementos del DOM');
+        if (!fab || !widget || !messagesContainer || !input || !sendBtn || !suggestionsContainer) {
+            console.warn('[chatbot_core] Faltan elementos del DOM; MediBot no se inicializó.');
             return;
         }
+        window.__chatbotInitialized = true;
+
+        let history = loadHistory();
+        let isSending = false;
+        let unread = 0;
+        let currentSuggestions = baseSuggestions.slice();
+        const sentHistory = [];
+        let sentIndex = -1;
 
         // ═══════════════════════════════════════════════════════════
-        // Listeners comunes
+        // Apertura / cierre
         // ═══════════════════════════════════════════════════════════
 
-        fab.addEventListener('click', () => {
-            widget.classList.toggle('open');
-            if (widget.classList.contains('open')) {
-                input.focus();
-                renderSuggestions(suggestions); // Forzar la carga de sugerencias
+        function isOpen() { return widget.classList.contains('open'); }
+
+        function setOpen(open) {
+            widget.classList.toggle('open', open);
+            fab.classList.toggle('open', open);
+            fab.setAttribute('aria-expanded', String(open));
+            widget.setAttribute('aria-hidden', String(!open));
+            if (open) {
+                unread = 0;
+                updateUnread();
+                renderSuggestions(currentSuggestions);
+                scrollToBottom(false);
+                setTimeout(() => input.focus(), 150);
             } else {
-                clearSuggestions(); // Limpiar al cerrar
+                clearSuggestions();
+            }
+        }
+
+        fab.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setOpen(!isOpen());
+        });
+        if (closeBtn) closeBtn.addEventListener('click', () => { setOpen(false); fab.focus(); });
+        if (clearBtn) clearBtn.addEventListener('click', resetConversation);
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && isOpen()) {
+                setOpen(false);
+                fab.focus();
             }
         });
 
-        if (closeBtn) {
-            closeBtn.addEventListener('click', () => {
-                widget.classList.remove('open');
-                clearSuggestions();
-            });
-        }
+        // ═══════════════════════════════════════════════════════════
+        // Entrada del usuario
+        // ═══════════════════════════════════════════════════════════
 
-        sendBtn.addEventListener('click', handleUserInput);
-        input.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') handleUserInput();
-        });
-
-        input.addEventListener('focus', () => {
-            if (input.value.length === 0) renderSuggestions(suggestions);
+        sendBtn.addEventListener('click', () => handleUserInput());
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleUserInput();
+            } else if (e.key === 'ArrowUp' && sentHistory.length && (input.value === '' || sentIndex >= 0)) {
+                e.preventDefault();
+                sentIndex = Math.min(sentIndex + 1, sentHistory.length - 1);
+                input.value = sentHistory[sentHistory.length - 1 - sentIndex];
+            } else if (e.key === 'ArrowDown' && sentIndex >= 0) {
+                e.preventDefault();
+                sentIndex -= 1;
+                input.value = sentIndex >= 0 ? sentHistory[sentHistory.length - 1 - sentIndex] : '';
+            }
         });
 
         input.addEventListener('input', () => {
-            const text = input.value.toLowerCase();
-            if (text.length > 0) {
-                renderSuggestions(suggestions.filter(s => s.toLowerCase().includes(text)));
-            } else {
-                renderSuggestions(suggestions);
-            }
+            const text = input.value.trim().toLowerCase();
+            const pool = Array.from(new Set(currentSuggestions.concat(baseSuggestions)));
+            renderSuggestions(text ? pool.filter(s => s.toLowerCase().includes(text)) : currentSuggestions);
         });
 
-        document.addEventListener('click', (e) => {
-            // No limpiar si el click fue dentro del widget o del fab
-            if (widget.contains(e.target) || fab.contains(e.target)) {
-                return;
-            }
-            clearSuggestions();
-        });
-
-        messagesContainer.addEventListener('scroll', clearSuggestions);
-
-        // ═══════════════════════════════════════════════════════════
-        // Funciones del chat
-        // ═══════════════════════════════════════════════════════════
-
-        async function handleUserInput() {
-            const userText = input.value.trim();
-            if (userText === '') return;
+        async function handleUserInput(forcedText) {
+            const userText = (forcedText != null ? forcedText : input.value).trim();
+            if (!userText || isSending) return;
 
             addMessage(userText, 'user');
-            clearSuggestions();
+            sentHistory.push(userText);
+            if (sentHistory.length > 30) sentHistory.shift();
+            sentIndex = -1;
             input.value = '';
+            clearSuggestions();
+            await askBot(userText);
+        }
 
-            const loadingId = addMessage(
-                '<div class="spinner-border spinner-border-sm" role="status"></div>',
-                'bot-loading'
-            );
+        async function askBot(text, options) {
+            options = options || {};
+            setSending(true);
+            const loadingId = addTypingIndicator();
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = controller ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : null;
 
             try {
                 const response = await fetch('/api/chatbot/response', {
                     method: 'POST',
+                    credentials: 'same-origin',
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest'
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRFToken': getCsrfToken()
                     },
-                    body: JSON.stringify({ message: userText, type: role })
+                    body: JSON.stringify({ message: text, type: role }),
+                    signal: controller ? controller.signal : undefined
                 });
 
-                if (!response.ok) {
-                    throw new Error(`Error HTTP: ${response.status}`);
-                }
-
-                const data = await response.json();
+                let data = null;
+                try { data = await response.json(); } catch (_) { data = null; }
                 removeMessage(loadingId);
 
-                if (data && data.text) {
-                    const botText = data.action === 'suggest_human'
-                        ? 'Lo siento, no tengo esa información. ¿Te gustaría hablar con un humano?'
-                        : data.text;
-                    addMessage(botText, 'bot');
-                } else {
-                    throw new Error('Respuesta inválida del servidor');
+                if (response.status === 401) {
+                    addMessage('🔒 Tu sesión expiró. <a href="' + escapeHtml((data && data.redirect) || '/login') +
+                        '">Inicia sesión de nuevo</a> para seguir usando MediBot.', 'bot', { persist: false });
+                    return;
                 }
+                if (!response.ok && !(data && data.text)) {
+                    throw new Error('HTTP ' + response.status);
+                }
+                if (!data || !data.text) throw new Error('Respuesta inválida del servidor');
 
-                if (data.action === 'render_user_search' && enableUserSearch) {
-                    renderUserSearchComponent();
-                }
-                if (data.action === 'suggest_human') {
-                    renderHumanSupportButton();
-                }
+                if (!(options.silent && !data.text)) addMessage(data.text, 'bot');
+                handleAction(data);
+
+                currentSuggestions = (data.suggestions && data.suggestions.length) ? data.suggestions : baseSuggestions;
+                if (isOpen()) renderSuggestions(currentSuggestions);
             } catch (error) {
                 removeMessage(loadingId);
-                if (error.name === 'TypeError' && error.message.includes('fetch')) {
-                    addMessage('Error de conexión. Verifica tu red.', 'bot');
-                } else if (error.message.includes('401') || error.message.includes('403')) {
-                    addMessage('Error de autenticación. Recarga la página.', 'bot');
-                } else if (error.message.includes('500')) {
-                    addMessage('Error interno del servidor. Intenta más tarde.', 'bot');
-                } else {
-                    addMessage('Lo siento, tengo problemas para conectarme. Inténtalo de nuevo.', 'bot');
-                }
+                let msg = 'Lo siento, tengo problemas para conectarme. Inténtalo de nuevo.';
+                if (error.name === 'AbortError') msg = '⏱️ El servidor tardó demasiado en responder. Inténtalo de nuevo.';
+                else if (error instanceof TypeError) msg = '📡 Error de conexión. Verifica tu red e inténtalo de nuevo.';
+                else if (/HTTP 5\d\d/.test(error.message)) msg = '⚠️ Error interno del servidor. Intenta más tarde.';
+                addRetryMessage(msg, text);
                 console.error('[chatbot] Error:', error);
+            } finally {
+                if (timer) clearTimeout(timer);
+                setSending(false);
             }
         }
 
-        function renderHumanSupportButton() {
-            const existing = document.getElementById('btn-talk-human');
-            if (existing) existing.remove();
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'btn btn-sm btn-success';
-            button.id = 'btn-talk-human';
-            button.textContent = 'Hablar con un humano';
-            button.addEventListener('click', (e) => {
-                e.stopPropagation();
-                if (window.MedLiveChat && typeof window.MedLiveChat.open === 'function') {
-                    window.MedLiveChat.open();
-                }
-            });
-            const botMessages = messagesContainer.querySelectorAll('.message.bot');
-            if (botMessages.length) botMessages[botMessages.length - 1].appendChild(button);
+        function setSending(value) {
+            isSending = value;
+            sendBtn.disabled = value;
+            sendBtn.classList.toggle('is-loading', value);
         }
 
-        function addMessage(text, type) {
+        function handleAction(data) {
+            if (data.action === 'render_user_search' && enableUserSearch) renderSearchForm('usuario');
+            if (data.action === 'render_search' && data.search_kind === 'paciente' && enablePatientSearch) renderSearchForm('paciente');
+            if (data.action === 'suggest_human') renderHumanSupportButton();
+        }
+
+        // ═══════════════════════════════════════════════════════════
+        // Render de mensajes
+        // ═══════════════════════════════════════════════════════════
+
+        function scrollToBottom(smooth) {
+            requestAnimationFrame(() => {
+                messagesContainer.scrollTo({ top: messagesContainer.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+            });
+        }
+
+        function createMessageElement(html, type, time) {
             const messageDiv = document.createElement('div');
-            const messageId = 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-            messageDiv.id = messageId;
-            messageDiv.className = `message ${type}`;
+            messageDiv.id = 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+            messageDiv.className = 'message ' + type;
 
             const contentDiv = document.createElement('div');
             contentDiv.className = 'message-content';
-            if (type === 'user') contentDiv.textContent = text;
-            else contentDiv.innerHTML = text; // El HTML del bot procede de respuestas estáticas del backend.
-
+            if (type === 'user') contentDiv.textContent = html;
+            else contentDiv.innerHTML = html; // HTML generado por el servidor (valores de BD escapados).
             messageDiv.appendChild(contentDiv);
-            messagesContainer.appendChild(messageDiv);
-            messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
-            return messageId;
+            if (time) {
+                const timeEl = document.createElement('span');
+                timeEl.className = 'message-time';
+                timeEl.textContent = time;
+                messageDiv.appendChild(timeEl);
+            }
+            return messageDiv;
+        }
+
+        function addMessage(text, type, opts) {
+            opts = opts || {};
+            const time = opts.time || nowLabel();
+            const el = createMessageElement(text, type, time);
+            messagesContainer.appendChild(el);
+            scrollToBottom(true);
+
+            if (opts.persist !== false && (type === 'user' || type === 'bot')) {
+                history.push({ text: text, type: type, time: time });
+                if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
+                saveHistory();
+            }
+            if (type === 'bot' && !isOpen() && !opts.restoring) {
+                unread += 1;
+                updateUnread();
+            }
+            return el.id;
+        }
+
+        function addTypingIndicator() {
+            const el = document.createElement('div');
+            el.id = 'typing-' + Date.now();
+            el.className = 'message bot-loading';
+            el.setAttribute('aria-label', 'MediBot está escribiendo');
+            el.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+            messagesContainer.appendChild(el);
+            scrollToBottom(true);
+            return el.id;
+        }
+
+        function addRetryMessage(text, originalText) {
+            const id = addMessage(escapeHtml(text), 'bot', { persist: false });
+            const holder = document.getElementById(id);
+            if (!holder) return;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'chat-inline-btn';
+            btn.innerHTML = '<i class="fas fa-rotate-right" aria-hidden="true"></i> Reintentar';
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                holder.remove();
+                askBot(originalText);
+            });
+            holder.querySelector('.message-content').appendChild(btn);
         }
 
         function removeMessage(messageId) {
@@ -185,23 +296,53 @@
             if (el) el.remove();
         }
 
-        function renderSuggestions(filtered) {
+        function updateUnread() {
+            if (!unreadBadge) return;
+            unreadBadge.hidden = unread === 0;
+            unreadBadge.textContent = unread > 9 ? '9+' : String(unread);
+        }
+
+        function renderHumanSupportButton() {
+            const existing = document.getElementById('btn-talk-human');
+            if (existing) existing.remove();
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'chat-inline-btn chat-inline-btn--primary';
+            button.id = 'btn-talk-human';
+            button.innerHTML = '<i class="fas fa-headset" aria-hidden="true"></i> Hablar con un humano';
+            button.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (window.MedLiveChat && typeof window.MedLiveChat.open === 'function') {
+                    setOpen(false);
+                    window.MedLiveChat.open();
+                } else {
+                    addMessage('El soporte en vivo no está disponible en esta página. Intenta desde tu panel principal.', 'bot', { persist: false });
+                }
+            });
+            const botMessages = messagesContainer.querySelectorAll('.message.bot .message-content');
+            if (botMessages.length) botMessages[botMessages.length - 1].appendChild(button);
+        }
+
+        // ═══════════════════════════════════════════════════════════
+        // Sugerencias
+        // ═══════════════════════════════════════════════════════════
+
+        function renderSuggestions(list) {
             suggestionsContainer.innerHTML = '';
-            if (filtered.length === 0) {
+            if (!list || list.length === 0) {
                 suggestionsContainer.style.display = 'none';
                 return;
             }
-            // Quitar el display inline para que el CSS (display:flex; gap:10px) tome el control
             suggestionsContainer.style.display = '';
-            filtered.forEach(text => {
+            list.forEach(text => {
                 const btn = document.createElement('button');
+                btn.type = 'button';
                 btn.className = 'suggestion-item';
                 btn.textContent = text;
-                btn.onclick = () => {
-                    input.value = text;
-                    clearSuggestions();
-                    handleUserInput();
-                };
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    handleUserInput(text);
+                });
                 suggestionsContainer.appendChild(btn);
             });
         }
@@ -212,97 +353,113 @@
         }
 
         // ═══════════════════════════════════════════════════════════
-        // Búsqueda de usuarios (solo admin)
+        // Búsqueda interactiva (usuarios / pacientes)
         // ═══════════════════════════════════════════════════════════
 
-        function renderUserSearchComponent() {
-            if (!enableUserSearch) return;
-            const html = `
-                <div class="chat-interactive-form" id="user-search-form">
-                    <input type="text" id="user-search-input" class="form-control" placeholder="Nombre o cédula del usuario...">
-                    <button id="user-search-btn" class="btn btn-success"><i class="fas fa-search"></i></button>
-                </div>
-            `;
-            addMessage(html, 'bot');
-            setTimeout(() => {
-                const btn = document.getElementById('user-search-btn');
-                const inp = document.getElementById('user-search-input');
-                if (btn) btn.addEventListener('click', executeUserSearch);
-                if (inp) inp.addEventListener('keypress', (e) => {
-                    if (e.key === 'Enter') executeUserSearch();
-                });
-            }, 100);
+        function renderSearchForm(kind) {
+            const label = kind === 'paciente' ? 'paciente' : 'usuario';
+            const wrapper = document.createElement('div');
+            wrapper.className = 'message bot';
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            content.innerHTML =
+                '<form class="chat-interactive-form" autocomplete="off">' +
+                '<input type="text" class="form-control" maxlength="80" placeholder="Nombre o cédula del ' + label + '..." aria-label="Buscar ' + label + '">' +
+                '<button type="submit" class="btn" aria-label="Buscar"><i class="fas fa-search" aria-hidden="true"></i></button>' +
+                '</form>';
+            wrapper.appendChild(content);
+            messagesContainer.appendChild(wrapper);
+            scrollToBottom(true);
+
+            const form = content.querySelector('form');
+            const field = content.querySelector('input');
+            setTimeout(() => field.focus(), 50);
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const term = field.value.trim();
+                if (term.length < 2) { field.focus(); return; }
+                wrapper.remove();
+                handleUserInput('buscar ' + label + ' ' + term);
+            });
         }
 
-        async function executeUserSearch() {
-            const searchInput = document.getElementById('user-search-input');
-            if (!searchInput) return;
-            const term = searchInput.value.trim();
-            if (!term) return;
+        // ═══════════════════════════════════════════════════════════
+        // Historial y bienvenida
+        // ═══════════════════════════════════════════════════════════
 
-            addMessage(`Buscando: "${term}"`, 'user');
-
+        function loadHistory() {
             try {
-                const response = await fetch(`/api/users?search=${encodeURIComponent(term)}&per_page=5`);
-                if (!response.ok) throw new Error('Error en la búsqueda');
-                const data = await response.json();
-
-                if (data.users && data.users.length > 0) {
-                    let html = 'He encontrado los siguientes usuarios:<ul class="chat-results-list">';
-                    data.users.forEach(u => {
-                        html += `<li><strong>${u.nombre_completo}</strong><br>
-                                 <small>Cédula: ${u.cedula || 'N/A'} | Rol: ${u.tipo_usuario}</small></li>`;
-                    });
-                    html += '</ul>Ver más en la <a href="/users">página de usuarios</a>.';
-                    addMessage(html, 'bot');
-                } else {
-                    addMessage('No se encontraron usuarios.', 'bot');
-                }
-            } catch (error) {
-                addMessage('Hubo un problema al buscar. Intenta de nuevo.', 'bot');
-                console.error('[chatbot] Error búsqueda:', error);
+                const raw = sessionStorage.getItem(storageKey);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (_) {
+                return [];
             }
         }
 
-        // ═══════════════════════════════════════════════════════════
-        // Bienvenida
-        // ═══════════════════════════════════════════════════════════
+        function saveHistory() {
+            try { sessionStorage.setItem(storageKey, JSON.stringify(history)); } catch (_) { /* almacenamiento lleno o bloqueado */ }
+        }
+
+        function restoreHistory() {
+            history.forEach(m => {
+                messagesContainer.appendChild(createMessageElement(m.text, m.type, m.time));
+            });
+            scrollToBottom(false);
+        }
+
+        function resetConversation() {
+            history = [];
+            saveHistory();
+            messagesContainer.innerHTML = '';
+            currentSuggestions = baseSuggestions.slice();
+            showWelcomeMessage();
+            renderSuggestions(currentSuggestions);
+            input.focus();
+        }
 
         async function showWelcomeMessage() {
             if (customWelcome) {
-                addMessage(customWelcome, 'bot');
+                addMessage(customWelcome, 'bot', { restoring: true });
                 return;
             }
+            const loadingId = addTypingIndicator();
             try {
                 const response = await fetch('/api/chatbot/response', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': getCsrfToken() },
                     body: JSON.stringify({ message: 'hola', type: role })
                 });
-                const data = await response.json();
-                addMessage(data.text || '¡Hola! ¿En qué puedo ayudarte?', 'bot');
-            } catch (error) {
-                addMessage('¡Hola! Soy MediBot, tu asistente virtual.', 'bot');
+                const data = response.ok ? await response.json() : null;
+                removeMessage(loadingId);
+                addMessage((data && data.text) || '¡Hola! Soy MediBot. ¿En qué puedo ayudarte?', 'bot', { restoring: true });
+                if (data && data.suggestions && data.suggestions.length) {
+                    currentSuggestions = data.suggestions;
+                    if (isOpen()) renderSuggestions(currentSuggestions);
+                }
+            } catch (_) {
+                removeMessage(loadingId);
+                addMessage('¡Hola! Soy MediBot, tu asistente virtual. ¿En qué puedo ayudarte?', 'bot', { restoring: true });
             }
         }
 
-        setTimeout(showWelcomeMessage, 400);
+        if (history.length) restoreHistory();
+        else setTimeout(showWelcomeMessage, 400);
+
+        // API pública mínima para otros scripts de la página.
+        window.MediBot = {
+            open: () => setOpen(true),
+            close: () => setOpen(false),
+            ask: (text) => { setOpen(true); handleUserInput(text); },
+            reset: resetConversation,
+            setSuggestions: (list) => { baseSuggestions = list || baseSuggestions; currentSuggestions = baseSuggestions.slice(); }
+        };
     };
 
-    document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', function () {
         if (window.__chatbotInitialized) return;
-        
-        const role = (window.CHATBOT_ROLE || 'admin').toLowerCase();
-        const defaultSuggestions = {
-            admin: ['¿Cómo creo un nuevo usuario?','Gestionar perfiles de médicos','Ver la lista de pacientes','¿Dónde gestiono los horarios?'],
-            recepcion: ['¿Cómo creo una nueva cita?','Ver la agenda del día','¿Cómo registro un paciente?','Consultar horarios de médicos'],
-            medico: ['Ver mis citas de hoy','¿Cómo registro mi asistencia?','Ver mi horario semanal','Mis pacientes'],
-            paciente: ['Ver mis próximas citas','Actualizar mi perfil','¿Cómo solicito una cita?'],
-        };
-        
-        window.initChatbot({
-            role: role,
-            suggestions: defaultSuggestions[role] || defaultSuggestions.admin
-        });
+        window.initChatbot({ role: (window.CHATBOT_ROLE || 'admin').toLowerCase() });
     });
 })();

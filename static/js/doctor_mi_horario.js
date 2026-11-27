@@ -76,7 +76,10 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         // Actualizar fecha de impresión
-        document.getElementById('printDate').textContent = new Date().toLocaleDateString('es-ES');
+        const printDateElement = document.getElementById('printDate');
+        if (printDateElement) {
+            printDateElement.textContent = new Date().toLocaleDateString('es-ES');
+        }
 
         // Actualizar número de semana
         const weekNumber = getWeekNumber(startOfWeek);

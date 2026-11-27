@@ -1,118 +1,331 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Consultas | MedAsistencia</title>
-    <link rel="icon" href="{{ url_for('static', filename='img/Logo.webp') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        body {
-            font-family: 'Montserrat', sans-serif;
-            background-color: #f4f7f6;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-        }
-        .login-container { max-width: 450px; width: 100%; }
-        .login-card { border: none; border-radius: 1rem; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); overflow: hidden; }
-        .login-header { background-color: #1E8449; color: white; padding: 2rem; text-align: center; }
-        .login-header img { max-width: 80px; margin-bottom: 1rem; }
-        .login-body { padding: 2.5rem; }
-        .form-control:focus { border-color: #1E8449; box-shadow: 0 0 0 0.25rem rgba(30, 132, 73, 0.25); }
-        .btn-primary { background-color: #1E8449; border-color: #1E8449; }
-        .btn-primary:hover { background-color: #145A32; border-color: #145A32; }
-    </style>
-</head>
-<body>
-    <div class="login-container">
-        <div class="card login-card">
-            <div class="login-header">
-                <img src="{{ url_for('static', filename='img/Logo.webp') }}" alt="Logo MedAsistencia">
-                <h2>Acceso a Consultas</h2>
-                <p class="mb-0">Ingrese su cédula para continuar</p>
+{% extends 'base_private.html' %}
+
+{% block title %}Autorización de Consultas | MedAsistencia{% endblock %}
+
+{% block page_css %}
+<style>
+.consultas-auth-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100dvh - 7rem);
+    padding: 1.5rem 0.5rem;
+}
+
+.consultas-auth-card {
+    width: 100%;
+    max-width: 480px;
+    background: #ffffff;
+    border: 1px solid var(--color-border-soft, #e9ecef);
+    border-radius: 16px;
+    box-shadow: 0 15px 35px rgba(11, 57, 84, 0.1);
+    overflow: hidden;
+}
+
+.consultas-auth-header {
+    background: linear-gradient(135deg, var(--color-primary-strong, #116c50) 0%, var(--color-primary, #1a936f) 100%);
+    color: #ffffff;
+    padding: 2rem 1.75rem 1.75rem;
+    text-align: center;
+    position: relative;
+}
+
+.consultas-auth-icon {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+    border: 2px solid rgba(255, 255, 255, 0.32);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.85rem;
+    color: #ffffff;
+    margin-bottom: 0.9rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.consultas-auth-header h2 {
+    margin: 0 0 0.35rem;
+    color: #ffffff;
+    font-size: 1.4rem;
+    font-weight: 700;
+}
+
+.consultas-auth-header p {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 0.92rem;
+}
+
+.consultas-auth-body {
+    padding: 1.85rem 1.75rem;
+}
+
+.doctor-identity-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1.25rem;
+    background: var(--color-primary-soft, #e8f5f0);
+    border: 1px solid rgba(26, 147, 111, 0.25);
+    border-left: 4px solid var(--color-primary, #1a936f);
+    border-radius: 10px;
+}
+
+.doctor-identity-pill i {
+    font-size: 1.35rem;
+    color: var(--color-primary-strong, #116c50);
+}
+
+.doctor-identity-pill div {
+    min-width: 0;
+}
+
+.doctor-identity-pill small {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--color-primary-strong, #116c50);
+}
+
+.doctor-identity-pill strong {
+    display: block;
+    font-size: 0.98rem;
+    color: var(--color-secondary, #0b3954);
+}
+
+.security-notice {
+    font-size: 0.88rem;
+    color: var(--color-text-muted, #6c757d);
+    margin-bottom: 1.25rem;
+    line-height: 1.5;
+}
+
+.auth-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-bottom: 1.35rem;
+}
+
+.auth-field-group label {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--color-secondary, #0b3954);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.auth-field-group label i {
+    color: var(--color-primary, #1a936f);
+}
+
+.auth-field-group input {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.65rem 0.95rem;
+    border: 1.5px solid #aebdc3;
+    border-radius: 10px;
+    font-size: 1.02rem;
+    font-weight: 600;
+    color: var(--color-secondary, #0b3954);
+    background: #ffffff;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.auth-field-group input:focus {
+    outline: none;
+    border-color: var(--color-primary, #1a936f);
+    box-shadow: 0 0 0 3px rgba(26, 147, 111, 0.22);
+}
+
+.btn-authorize {
+    width: 100%;
+    min-height: 3rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: linear-gradient(135deg, var(--color-primary, #1a936f) 0%, var(--color-primary-strong, #116c50) 100%);
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(26, 147, 111, 0.25);
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.btn-authorize:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(17, 108, 80, 0.32);
+}
+
+.btn-authorize:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.auth-footer-links {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border-soft, #e9ecef);
+    text-align: center;
+}
+
+.auth-footer-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--color-secondary, #0b3954);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.auth-footer-links a:hover {
+    color: var(--color-primary-strong, #116c50);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="consultas-auth-wrapper">
+    <div class="consultas-auth-card">
+        <div class="consultas-auth-header">
+            <div class="consultas-auth-icon">
+                <i class="fas fa-user-shield"></i>
             </div>
-            <div class="login-body">
-                <form id="loginForm">
-                    <div id="form-message" class="mb-3"></div>
-                    <div class="form-floating mb-4">
-                        <input type="text" class="form-control" id="cedula" placeholder="V-12345678" required>
-                        <label for="cedula"><i class="fas fa-id-card me-2"></i>Cédula de Identidad</label>
-                    </div>
-                    <div class="d-grid">
-                        <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
-                            <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
-                            Ingresar
-                        </button>
-                    </div>
-                </form>
-                <div class="text-center mt-4">
-                    <a href="{{ url_for('views.doctor_dashboard') }}" class="text-decoration-none text-secondary"><i class="fas fa-arrow-left me-1"></i> Volver al Dashboard</a>
+            <h2>Autorización de Historial Clínico</h2>
+            <p>Verificación de identidad del médico tratante</p>
+        </div>
+        <div class="consultas-auth-body">
+            <div class="doctor-identity-pill">
+                <i class="fas fa-user-md"></i>
+                <div>
+                    <small>Sesión Médica Activa</small>
+                    <strong>{{ session.get('nombre_completo', 'Médico Tratante') }}</strong>
                 </div>
+            </div>
+
+            <p class="security-notice">
+                <i class="fas fa-lock me-1 text-success"></i>
+                Para acceder al expediente e historial médico confidencial de sus pacientes asignados, confirme su número de <strong>Cédula de Identidad</strong>.
+            </p>
+
+            <form id="loginForm" autocomplete="off">
+                <div id="form-message" class="mb-3"></div>
+                <div class="auth-field-group">
+                    <label for="cedula">
+                        <i class="fas fa-id-card"></i> Cédula de Identidad del Médico
+                    </label>
+                    <input
+                        type="text"
+                        id="cedula"
+                        name="cedula"
+                        placeholder="Ej: V-12345678"
+                        required
+                        autofocus
+                    />
+                </div>
+                <button type="submit" class="btn-authorize" id="submitBtn">
+                    <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                    <i class="fas fa-unlock-alt" id="unlockIcon"></i>
+                    <span>Autorizar y Ver Historial Médico</span>
+                </button>
+            </form>
+
+            <div class="auth-footer-links">
+                <a href="{{ url_for('views.doctor_dashboard') }}">
+                    <i class="fas fa-arrow-left"></i> Volver al Dashboard Médico
+                </a>
             </div>
         </div>
     </div>
+</div>
+{% endblock %}
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const form = document.getElementById('loginForm');
-            const cedulaInput = document.getElementById('cedula');
-            const messageDiv = document.getElementById('form-message');
-            const submitBtn = document.getElementById('submitBtn');
-            const spinner = submitBtn.querySelector('.spinner-border');
+{% block page_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('loginForm');
+    const cedulaInput = document.getElementById('cedula');
+    const messageDiv = document.getElementById('form-message');
+    const submitBtn = document.getElementById('submitBtn');
+    const spinner = submitBtn.querySelector('.spinner-border');
+    const unlockIcon = document.getElementById('unlockIcon');
 
-            form.addEventListener('submit', function(e) {
-                e.preventDefault();
-                
-                const cedula = cedulaInput.value.trim();
-                if (!cedula) {
-                    showMessage('Por favor, ingrese su cédula.', 'warning');
-                    return;
-                }
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
 
-                setLoading(true);
+        const cedula = cedulaInput.value.trim();
+        if (!cedula) {
+            showMessage('Por favor, ingrese su número de cédula.', 'warning');
+            return;
+        }
 
-                fetch('/consultas/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ cedula: cedula })
-                })
-                .then(response => {
-                    if (!response.ok) {
-                        return response.json().then(err => Promise.reject(err));
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    showMessage(data.message, 'success');
-                    window.location.href = data.redirect;
-                })
-                .catch(error => {
-                    showMessage(error.error || 'Ocurrió un error inesperado.', 'danger');
-                    setLoading(false);
-                })
-            });
+        setLoading(true);
+        messageDiv.innerHTML = '';
 
-            function showMessage(message, type) {
-                messageDiv.innerHTML = `<div class="alert alert-${type} small">${message}</div>`;
+        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        const headers = { 'Content-Type': 'application/json' };
+        if (csrfMeta && csrfMeta.content) {
+            headers['X-CSRFToken'] = csrfMeta.content;
+        }
+
+        fetch('/consultas/login', {
+            method: 'POST',
+            headers: headers,
+            credentials: 'include',
+            body: JSON.stringify({ cedula: cedula })
+        })
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(data.error || 'No se pudo verificar la cédula.');
             }
-
-            function setLoading(isLoading) {
-                if (isLoading) {
-                    submitBtn.disabled = true;
-                    spinner.classList.remove('d-none');
-                } else {
-                    submitBtn.disabled = false;
-                    spinner.classList.add('d-none');
-                }
-            }
+            return data;
+        })
+        .then(data => {
+            showMessage(data.message || 'Autorización verificada.', 'success');
+            setTimeout(() => {
+                window.location.href = data.redirect || '/consultas/pacientes';
+            }, 350);
+        })
+        .catch(error => {
+            showMessage(error.message || 'La cédula ingresada no es válida.', 'danger');
+            setLoading(false);
+            cedulaInput.focus();
+            cedulaInput.select();
         });
-    </script>
-</body>
-</html>
+    });
+
+    function showMessage(message, type) {
+        const icon = type === 'success' ? 'fa-check-circle' : type === 'warning' ? 'fa-exclamation-triangle' : 'fa-times-circle';
+        messageDiv.innerHTML = `
+            <div class="alert alert-${type} d-flex align-items-center mb-0 py-2 px-3" style="font-size: 0.9rem;">
+                <i class="fas ${icon} me-2"></i>
+                <span>${message}</span>
+            </div>
+        `;
+    }
+
+    function setLoading(isLoading) {
+        submitBtn.disabled = isLoading;
+        if (isLoading) {
+            spinner.classList.remove('d-none');
+            if (unlockIcon) unlockIcon.classList.add('d-none');
+        } else {
+            spinner.classList.add('d-none');
+            if (unlockIcon) unlockIcon.classList.remove('d-none');
+        }
+    }
+});
+</script>
+{% endblock %}
