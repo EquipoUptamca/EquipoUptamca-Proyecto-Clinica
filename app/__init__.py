@@ -45,9 +45,9 @@ def create_app():
                 "CRÍTICO: La variable de entorno 'SECRET_KEY' es obligatoria en producción. "
                 "No inicies el servidor con FLASK_ENV=production sin definirla."
             )
-        # En desarrollo, generamos una clave en memoria
-        secret_key = os.urandom(32)
-        app.logger.warning("SECRET_KEY no definida. Usando una clave temporal en memoria.")
+        # En desarrollo, usamos una clave estable para no invalidar sesiones al recargar
+        secret_key = 'medasistencia-dev-secret-key-local'
+        app.logger.warning("SECRET_KEY no definida. Usando clave de desarrollo local.")
         
     app.config['SECRET_KEY'] = secret_key
     
@@ -59,9 +59,11 @@ def create_app():
     app.config['SESSION_COOKIE_SECURE'] = True if os.environ.get('FLASK_ENV') == 'production' else False
     app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
     
-    # 3. Configuración de Expiración de Sesión
+    # 3. Configuración de Expiración de Sesión y Recarga de Plantillas
     app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=8)
     app.config['SESSION_REFRESH_EACH_REQUEST'] = True
+    app.config['TEMPLATES_AUTO_RELOAD'] = True
+    app.jinja_env.auto_reload = True
     
     # 4. Habilitar CORS para endpoints de API
     CORS(app, resources={r"/api/*": {"origins": ["http://127.0.0.1:5000", "http://localhost:5000"]}})
@@ -75,7 +77,7 @@ def create_app():
         format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
         handlers=[
             # Use an absolute path for the log file to avoid permission errors
-            logging.FileHandler(log_file_path),
+            logging.FileHandler(log_file_path, encoding='utf-8'),
             logging.StreamHandler()
         ]
     )

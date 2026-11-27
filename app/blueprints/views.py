@@ -137,13 +137,17 @@ def asistencias_page(current_user):
 @views_bp.route('/consultas_login')
 @protected_page(2)
 def consultas_login(current_user):
-    return redirect(url_for('consultas.consultas_pacientes_page'))
+    # Al ingresar al módulo desde el menú lateral, solicitar autorización por cédula
+    session.pop('consultas_autorizado', None)
+    return render_template('doctor_consultas_login.html', current_user=current_user)
 
 
 @views_bp.route('/consultas_pacientes')
 @protected_page(2)
 def consultas_pacientes(current_user):
-    return render_template('doctor_consultas_pacientes.html')
+    if not session.get('consultas_autorizado'):
+        return redirect(url_for('views.consultas_login'))
+    return render_template('doctor_consultas_pacientes.html', current_user=current_user)
 
 
 @views_bp.route('/mi-horario')

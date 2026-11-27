@@ -1,6 +1,6 @@
 from functools import wraps
 import logging
-import sqlite3 as pyodbc
+import pyodbc
 
 from flask import session, redirect, url_for, flash, request, jsonify, g
 

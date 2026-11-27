@@ -1,13 +1,19 @@
 import os
-import platform
 
 # ═══════════════════════════════════════════════════════════════
-# Configuración SQLite (Ubuntu + Windows, sin dependencias externas)
+# Configuración SQL Server (SSMS / Windows Authentication)
 # ═══════════════════════════════════════════════════════════════
 
-# Ruta absoluta al archivo de BD (en la raíz del proyecto)
-_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATABASE_PATH = os.path.join(_PROJECT_ROOT, "instance", "MedAsistencia.db")
+DB_CONFIG = {
+    'server': os.getenv('DB_SERVER', r'RAFAGAMER2004\SQLEXPRESS'),
+    'database': os.getenv('DB_NAME', 'MedAsistencia'),
+    'driver': os.getenv('DB_DRIVER', ''),  # Se autodetecta en extensions.py si está vacío
+    'trusted_connection': os.getenv('DB_TRUSTED_CONNECTION', 'yes'),
+    'trust_server_certificate': os.getenv('DB_TRUST_SERVER_CERT', 'yes'),
+    'encrypt': os.getenv('DB_ENCRYPT', 'Optional'),
+    'username': os.getenv('DB_USER', ''),
+    'password': os.getenv('DB_PASSWORD', ''),
+}
 
 # Switch de seguridad para activar/desactivar envíos reales de correo
 ENABLE_EMAILS = os.getenv('ENABLE_EMAILS', 'False').lower() in ('true', '1', 't', 'yes')

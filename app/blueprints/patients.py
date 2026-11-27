@@ -1,7 +1,7 @@
 from flask import Blueprint, request, jsonify
 from werkzeug.security import generate_password_hash
 from app.middleware import role_required, login_required
-import sqlite3 as pyodbc
+import pyodbc
 import logging
 from datetime import datetime
 from app.extensions import get_db_connection
@@ -105,11 +105,11 @@ def get_pacientes_detallados(current_user):
                 params.extend([search_term, search_term, search_term, search_term])
             
             if fecha_desde:
-                query += " AND DATE(p.fecha_creacion) >= ?"
+                query += " AND CAST(p.fecha_creacion AS DATE) >= ?"
                 params.append(fecha_desde)
             
             if fecha_hasta:
-                query += " AND DATE(p.fecha_creacion) <= ?"
+                query += " AND CAST(p.fecha_creacion AS DATE) <= ?"
                 params.append(fecha_hasta)
 
             query += " ORDER BY u.nombre_completo"
@@ -163,7 +163,7 @@ def get_pacientes_stats(current_user):
             # Nuevos este mes
             cursor.execute("""
                 SELECT COUNT(*) FROM Pacientes 
-                WHERE fecha_creacion >= DATE('now', 'start of month')
+                WHERE fecha_creacion >= DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)
             """)
             new_this_month = cursor.fetchone()[0]
             
@@ -451,7 +451,7 @@ def update_paciente_status(current_user, id_paciente):
             if data['estado'] == 'I':
                 cursor.execute("""
                     SELECT 1 FROM Citas 
-                    WHERE id_paciente = ? AND fecha_cita >= date('now', 'localtime')
+                    WHERE id_paciente = ? AND fecha_cita >= CAST(GETDATE() AS DATE)
                 """, (id_paciente,))
                 
                 if cursor.fetchone():
@@ -494,7 +494,7 @@ def delete_paciente(current_user, id_paciente):
             # Verificar citas futuras antes de inactivar
             cursor.execute("""
                 SELECT 1 FROM Citas 
-                WHERE id_paciente = ? AND fecha_cita >= date('now', 'localtime')
+                WHERE id_paciente = ? AND fecha_cita >= CAST(GETDATE() AS DATE)
             """, (id_paciente,))
             
             if cursor.fetchone():

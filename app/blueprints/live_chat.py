@@ -1,7 +1,7 @@
 """API del chat de soporte en vivo entre usuarios autenticados y administración."""
 
 import logging
-import sqlite3
+import pyodbc
 
 from flask import Blueprint, jsonify, request
 
@@ -48,11 +48,10 @@ def solicitar_conversacion(current_user):
     user_id = int(current_user['id_usuario'])
     try:
         cursor = conn.cursor()
-        cursor.execute('BEGIN IMMEDIATE')
 
         cursor.execute(
-            "SELECT id_conversacion FROM Chat_Conversaciones "
-            "WHERE id_usuario = ? AND estado = 'Spam' LIMIT 1",
+            "SELECT TOP 1 id_conversacion FROM Chat_Conversaciones "
+            "WHERE id_usuario = ? AND estado = 'Spam'",
             (user_id,),
         )
         if cursor.fetchone():
@@ -62,8 +61,8 @@ def solicitar_conversacion(current_user):
             }), 403
 
         cursor.execute(
-            "SELECT id_conversacion FROM Chat_Conversaciones "
-            "WHERE id_usuario = ? AND estado = 'Abierto' LIMIT 1",
+            "SELECT TOP 1 id_conversacion FROM Chat_Conversaciones "
+            "WHERE id_usuario = ? AND estado = 'Abierto'",
             (user_id,),
         )
         existing = cursor.fetchone()
@@ -87,7 +86,7 @@ def solicitar_conversacion(current_user):
             'estado': 'Abierto',
         }), 201
 
-    except sqlite3.Error as exc:
+    except pyodbc.Error as exc:
         conn.rollback()
         logger.exception('Error al solicitar conversación de chat: %s', exc)
         return jsonify({'error': 'No se pudo iniciar la conversación.'}), 500
@@ -123,7 +122,6 @@ def enviar_mensaje(current_user):
 
     try:
         cursor = conn.cursor()
-        cursor.execute('BEGIN IMMEDIATE')
         cursor.execute(
             "SELECT id_usuario, estado FROM Chat_Conversaciones WHERE id_conversacion = ?",
             (conversation_id,),
@@ -149,7 +147,7 @@ def enviar_mensaje(current_user):
                 SELECT COUNT(*)
                 FROM Chat_Mensajes
                 WHERE id_remitente = ?
-                  AND fecha_envio >= datetime('now', '-15 minutes')
+                  AND fecha_envio >= DATEADD(minute, -15, GETDATE())
                 """,
                 (user_id,),
             )
@@ -189,7 +187,7 @@ def enviar_mensaje(current_user):
             'id_mensaje': message_id,
         }), 201
 
-    except sqlite3.Error as exc:
+    except pyodbc.Error as exc:
         conn.rollback()
         logger.exception('Error al enviar mensaje de chat: %s', exc)
         return jsonify({'error': 'No se pudo enviar el mensaje.'}), 500
@@ -248,7 +246,7 @@ def obtener_mensajes(current_user, id_conversacion):
             'mensajes': messages,
         }), 200
 
-    except sqlite3.Error as exc:
+    except pyodbc.Error as exc:
         conn.rollback()
         logger.exception('Error al recuperar mensajes de chat: %s', exc)
         return jsonify({'error': 'No se pudo recuperar el historial.'}), 500
@@ -297,7 +295,7 @@ def listar_conversaciones(current_user):
         } for row in cursor.fetchall()]
         return jsonify({'conversaciones': conversations}), 200
 
-    except sqlite3.Error as exc:
+    except pyodbc.Error as exc:
         logger.exception('Error al listar conversaciones de chat: %s', exc)
         return jsonify({'error': 'No se pudieron obtener las conversaciones.'}), 500
     finally:
@@ -331,7 +329,6 @@ def archivar_conversacion(current_user):
 
     try:
         cursor = conn.cursor()
-        cursor.execute('BEGIN IMMEDIATE')
 
         cursor.execute(
             "SELECT estado, id_usuario FROM Chat_Conversaciones WHERE id_conversacion = ?",
@@ -380,7 +377,7 @@ def archivar_conversacion(current_user):
             'usuario_bloqueado': True,
         }), 200
 
-    except sqlite3.Error as exc:
+    except pyodbc.Error as exc:
         conn.rollback()
         logger.exception('Error al archivar conversación de chat: %s', exc)
         return jsonify({'error': 'No se pudo archivar la conversación.'}), 500
@@ -417,7 +414,7 @@ def unread_status(current_user):
 
         # Verificar si está bloqueado (tiene alguna conversación en 'Spam')
         cursor.execute(
-            "SELECT 1 FROM Chat_Conversaciones WHERE id_usuario = ? AND estado = 'Spam' LIMIT 1",
+            "SELECT TOP 1 1 FROM Chat_Conversaciones WHERE id_usuario = ? AND estado = 'Spam'",
             (user_id,),
         )
         if cursor.fetchone():
@@ -488,7 +485,7 @@ def listar_usuarios_bloqueados(current_user):
             'fecha_bloqueo': str(row[4])
         } for row in cursor.fetchall()]
         return jsonify({'usuarios': blocked}), 200
-    except sqlite3.Error as exc:
+    except pyodbc.Error as exc:
         logger.exception('Error al listar usuarios bloqueados: %s', exc)
         return jsonify({'error': 'No se pudieron obtener los usuarios bloqueados.'}), 500
     finally:
@@ -514,7 +511,6 @@ def desbloquear_usuario(current_user):
 
     try:
         cursor = conn.cursor()
-        cursor.execute('BEGIN IMMEDIATE')
 
         cursor.execute(
             "SELECT id_conversacion FROM Chat_Conversaciones WHERE id_usuario = ? AND estado = 'Spam'",
@@ -538,7 +534,7 @@ def desbloquear_usuario(current_user):
             'conversaciones_eliminadas': len(conv_ids)
         }), 200
 
-    except sqlite3.Error as exc:
+    except pyodbc.Error as exc:
         conn.rollback()
         logger.exception('Error al desbloquear usuario: %s', exc)
         return jsonify({'error': 'No se pudo desbloquear al usuario.'}), 500

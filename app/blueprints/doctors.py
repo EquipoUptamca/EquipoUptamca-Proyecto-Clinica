@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-import sqlite3 as pyodbc
+import pyodbc
 import logging
 import re
 from app.extensions import get_db_connection
@@ -270,17 +270,21 @@ def create_medico(current_user):
         
     try:
         with conn.cursor() as cursor:
-            # 1. Verificar que el usuario existe y no es ya un médico
-            cursor.execute("SELECT 1 FROM Usuarios WHERE id_usuario = ?", (data['id_usuario'],))
+            # 1. Verificar que el usuario existe
+            cursor.execute("SELECT id_usuario FROM Usuarios WHERE id_usuario = ?", (data['id_usuario'],))
             if not cursor.fetchone():
                 return jsonify({'error': 'El usuario especificado no existe'}), 404
             
-            cursor.execute("SELECT 1 FROM Medicos WHERE id_usuario = ?", (data['id_usuario'],))
-            if cursor.fetchone():
+            cursor.execute("SELECT id_medico, numero_colegiado, especialidad FROM Medicos WHERE id_usuario = ?", (data['id_usuario'],))
+            existing_medico = cursor.fetchone()
+            if existing_medico and existing_medico[1] and existing_medico[2]:
                 return jsonify({'error': 'Este usuario ya tiene un perfil de médico asociado'}), 400
 
-            # 2. Verificar que el número de colegiado no esté en uso
-            cursor.execute("SELECT 1 FROM Medicos WHERE numero_colegiado = ?", (data['numero_colegiado'],))
+            # 2. Verificar que el número de colegiado no esté en uso por otro médico
+            if existing_medico:
+                cursor.execute("SELECT 1 FROM Medicos WHERE numero_colegiado = ? AND id_medico != ?", (data['numero_colegiado'], existing_medico[0]))
+            else:
+                cursor.execute("SELECT 1 FROM Medicos WHERE numero_colegiado = ?", (data['numero_colegiado'],))
             if cursor.fetchone():
                 return jsonify({'error': 'El número de colegiado ya está en uso'}), 400
 
@@ -291,23 +295,46 @@ def create_medico(current_user):
                 return jsonify({'error': 'La especialidad seleccionada no es válida'}), 400
             especialidad_nombre = especialidad_row[0]
 
-            # 4. Crear el registro de médico
-            cursor.execute("""
-                INSERT INTO Medicos (
-                    id_usuario, especialidad, numero_colegiado, años_experiencia, estado
-                ) VALUES (?, ?, ?, ?, ?)
-            """, (
-                data['id_usuario'],
-                especialidad_nombre,
-                data['numero_colegiado'],
-                int(data.get('años_experiencia') or 0),
-                data.get('estado', 'A')
-            ))
-            
-            medico_id = cursor.lastrowid
+            # 4. Crear o actualizar el registro de médico
+            if existing_medico:
+                medico_id = existing_medico[0]
+                cursor.execute("""
+                    UPDATE Medicos
+                    SET especialidad = ?, numero_colegiado = ?, años_experiencia = ?, estado = ?, fecha_actualizacion = GETDATE()
+                    WHERE id_medico = ?
+                """, (
+                    especialidad_nombre,
+                    data['numero_colegiado'],
+                    int(data.get('años_experiencia') or 0),
+                    data.get('estado', 'A'),
+                    medico_id
+                ))
+            else:
+                cursor.execute("""
+                    INSERT INTO Medicos (
+                        id_usuario, especialidad, numero_colegiado, años_experiencia, estado
+                    ) VALUES (?, ?, ?, ?, ?)
+                """, (
+                    data['id_usuario'],
+                    especialidad_nombre,
+                    data['numero_colegiado'],
+                    int(data.get('años_experiencia') or 0),
+                    data.get('estado', 'A')
+                ))
+                medico_id = cursor.lastrowid
 
-            # 5. Actualizar el registro de usuario para reflejar el rol de médico
-            cursor.execute("UPDATE Usuarios SET id_rol = 2, tipo_usuario = 'medico' WHERE id_usuario = ?", (data['id_usuario'],))
+            # 5. Actualizar el registro de usuario para reflejar rol de médico y datos de contacto si fueron modificados
+            update_sql = ["id_rol = 2", "tipo_usuario = 'medico'"]
+            update_params = []
+            if data.get('telefono'):
+                update_sql.append("telefono = ?")
+                update_params.append(str(data['telefono']).strip())
+            if data.get('correo'):
+                update_sql.append("gmail = ?")
+                update_params.append(str(data['correo']).strip())
+            update_params.append(data['id_usuario'])
+            
+            cursor.execute(f"UPDATE Usuarios SET {', '.join(update_sql)} WHERE id_usuario = ?", tuple(update_params))
             
             conn.commit()
             
@@ -489,9 +516,10 @@ def get_usuarios_para_medico(current_user):
         return jsonify({'error': 'Error de conexión a la base de datos'}), 500
     try:
         with conn.cursor() as cursor:
-            # Buscar usuarios con rol de médico (2) O tipo_usuario = 'medico' que no tengan perfil médico
+            # Buscar EXCLUSIVAMENTE usuarios registrados con rol de médico (id_rol = 2 o tipo_usuario = 'medico')
+            # que aún no tengan un registro de médico (m.id_medico IS NULL)
             cursor.execute("""
-                SELECT u.id_usuario, u.nombre_completo, u.cedula, u.telefono, u.gmail
+                SELECT u.id_usuario, u.nombre_completo, u.cedula, u.telefono, u.gmail, u.id_rol
                 FROM Usuarios u
                 LEFT JOIN Medicos m ON u.id_usuario = m.id_usuario
                 WHERE m.id_medico IS NULL 
@@ -504,7 +532,8 @@ def get_usuarios_para_medico(current_user):
                 'nombre_completo': row[1],
                 'cedula': row[2],
                 'telefono': row[3],
-                'gmail': row[4]
+                'gmail': row[4],
+                'id_rol': row[5]
             } for row in cursor.fetchall()]
             return jsonify(users)
     except pyodbc.Error as e:

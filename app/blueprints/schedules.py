@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify, send_file
-import sqlite3 as pyodbc
+import pyodbc
 import logging
 from datetime import datetime, timedelta, time
 from reportlab.lib.pagesizes import letter
@@ -225,9 +225,7 @@ def update_horario(current_user, id_horario):
                 return jsonify({'error': 'Horario no encontrado'}), 404
 
             current_doctor_id = current[0]
-            # Convert day name back to number for internal logic if needed
-            day_name_to_num = {v: k for k, v in DAY_NAMES.items()}
-            current_day_num = day_name_to_num.get(current[1], 0)
+            current_day_num = normalize_day_number(current[1]) or 1
 
             current_values = {
                 'dia_semana': current_day_num,
@@ -621,7 +619,9 @@ def export_schedules_pdf(current_user, id_medico):
 
             table_data = [['Día', 'Hora de Inicio', 'Hora de Fin']]
             for row in schedules:
-                table_data.append([row['dia_semana'], str(row['hora_inicio'])[:5], str(row['hora_fin'])[:5]])
+                day_num = normalize_day_number(row['dia_semana'])
+                day_label = DAY_NAMES.get(day_num, row['dia_semana'])
+                table_data.append([day_label, str(row['hora_inicio'])[:5], str(row['hora_fin'])[:5]])
 
             table = Table(table_data)
             style = TableStyle([

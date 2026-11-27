@@ -167,7 +167,6 @@ def get_new_patients_report(current_user):
 
     try:
         with conn.cursor() as cursor:
-            # ← CAMBIO: CAST(... AS DATE) → DATE(...)
             query = """
                 SELECT 
                     u.nombre_completo, u.cedula, u.telefono, u.gmail, 
@@ -175,7 +174,7 @@ def get_new_patients_report(current_user):
                 FROM Usuarios u
                 JOIN Pacientes p ON u.id_usuario = p.id_usuario
                 WHERE u.tipo_usuario = 'paciente' 
-                AND DATE(u.fecha_creacion) BETWEEN ? AND ?
+                AND CAST(u.fecha_creacion AS DATE) BETWEEN ? AND ?
                 ORDER BY u.fecha_creacion DESC
             """
             cursor.execute(query, (start_date, end_date))
@@ -190,13 +189,12 @@ def get_new_patients_report(current_user):
                 'genero': row['genero'] or 'No especificado'
             } for row in rows]
 
-            # ← CAMBIO: CAST(fecha_creacion AS DATE) → DATE(fecha_creacion)
             time_series_query = """
-                SELECT DATE(fecha_creacion) as fecha, COUNT(*) as total
+                SELECT CAST(fecha_creacion AS DATE) as fecha, COUNT(*) as total
                 FROM Usuarios 
                 WHERE tipo_usuario = 'paciente' 
-                AND DATE(fecha_creacion) BETWEEN ? AND ?
-                GROUP BY DATE(fecha_creacion) 
+                AND CAST(fecha_creacion AS DATE) BETWEEN ? AND ?
+                GROUP BY CAST(fecha_creacion AS DATE) 
                 ORDER BY fecha
             """
             cursor.execute(time_series_query, (start_date, end_date))
@@ -209,7 +207,6 @@ def get_new_patients_report(current_user):
                 'data': [row['total'] for row in time_series_rows]
             }
 
-            # ← CAMBIO: CAST(fecha_creacion AS DATE) → DATE(fecha_creacion)
             gender_query = """
                 SELECT 
                     COALESCE(p.genero, 'No especificado') as genero,
@@ -217,7 +214,7 @@ def get_new_patients_report(current_user):
                 FROM Usuarios u
                 JOIN Pacientes p ON u.id_usuario = p.id_usuario
                 WHERE u.tipo_usuario = 'paciente' 
-                AND DATE(u.fecha_creacion) BETWEEN ? AND ?
+                AND CAST(u.fecha_creacion AS DATE) BETWEEN ? AND ?
                 GROUP BY COALESCE(p.genero, 'No especificado')
             """
             cursor.execute(gender_query, (start_date, end_date))
@@ -265,21 +262,20 @@ def get_doctor_occupancy_report(current_user):
 
     try:
         with conn.cursor() as cursor:
-            # ← CAMBIO: DATEPART(hour, ...) → CAST(strftime('%H', ...) AS INTEGER)
             heatmap_query = """
                 SELECT 
-                    CAST(strftime('%w', fecha_cita) AS INTEGER) as dia_semana_num,
-                    CAST(strftime('%H', hora_cita) AS INTEGER) as hora,
+                    ((DATEPART(weekday, fecha_cita) + @@DATEFIRST - 1) % 7) as dia_semana_num,
+                    DATEPART(hour, hora_cita) as hora,
                     COUNT(*) as total_citas
                 FROM Citas
                 WHERE fecha_cita BETWEEN ? AND ? AND estado != 'cancelada'
-                GROUP BY CAST(strftime('%w', fecha_cita) AS INTEGER), CAST(strftime('%H', hora_cita) AS INTEGER)
+                GROUP BY ((DATEPART(weekday, fecha_cita) + @@DATEFIRST - 1) % 7), DATEPART(hour, hora_cita)
             """
             cursor.execute(heatmap_query, (start_date, end_date))
             heatmap_data = cursor.fetchall()
 
             ranking_query = """
-                SELECT m.nombre_completo,
+                SELECT TOP 10 m.nombre_completo,
                     COUNT(c.id_cita) as total_citas
                 FROM Citas c
                 JOIN Medicos med ON c.id_medico = med.id_medico
@@ -287,7 +283,6 @@ def get_doctor_occupancy_report(current_user):
                 WHERE c.fecha_cita BETWEEN ? AND ? AND c.estado != 'cancelada'
                 GROUP BY m.nombre_completo
                 ORDER BY total_citas DESC
-                LIMIT 10
             """
             cursor.execute(ranking_query, (start_date, end_date))
             ranking_rows = cursor.fetchall()

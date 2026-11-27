@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from app.middleware import login_required, role_required
-import sqlite3 as pyodbc
+import pyodbc
 import logging
 from datetime import date, datetime, timedelta, time
 from app.extensions import get_db_connection
@@ -72,8 +72,8 @@ def get_horarios_disponibles(current_user, id_medico):
             cursor.execute("""
                 SELECT hora_cita
                 FROM Citas
-                WHERE id_medico = ? AND date(fecha_cita) = date(?)
-                  AND lower(COALESCE(estado, '')) != 'cancelada'
+                WHERE id_medico = ? AND CAST(fecha_cita AS DATE) = CAST(? AS DATE)
+                  AND LOWER(COALESCE(estado, '')) != 'cancelada'
                 ORDER BY hora_cita
             """, (id_medico, fecha_str))
             booked_times = {
@@ -185,15 +185,14 @@ def validar_cita(cursor, id_medico, id_paciente, fecha_cita, hora_cita,
 
     # 8. Conflicto con otra cita activa (excluye canceladas y opcionalmente la propia).
     q = """
-        SELECT 1 FROM Citas
-        WHERE id_medico = ? AND fecha_cita = ? AND time(hora_cita) = time(?)
-          AND lower(COALESCE(estado, '')) != 'cancelada'
+        SELECT TOP 1 1 FROM Citas
+        WHERE id_medico = ? AND fecha_cita = ? AND CAST(hora_cita AS TIME(0)) = CAST(? AS TIME(0))
+          AND LOWER(COALESCE(estado, '')) != 'cancelada'
     """
     params = [id_medico, fecha.strftime('%Y-%m-%d'), hora.strftime('%H:%M')]
     if exclude_cita_id is not None:
         q += " AND id_cita != ?"
         params.append(exclude_cita_id)
-    q += " LIMIT 1"
     cursor.execute(q, params)
     if cursor.fetchone():
         return (jsonify({'error': 'El médico ya tiene una cita programada en ese horario.'}), 409), None
@@ -203,7 +202,7 @@ def validar_cita(cursor, id_medico, id_paciente, fecha_cita, hora_cita,
         if current_user.get('id_medico') != id_medico:
             return (jsonify({'error': 'Un médico solo puede programar citas a su propio nombre.'}), 403), None
         cursor.execute(
-            "SELECT 1 FROM Citas WHERE id_medico = ? AND id_paciente = ? LIMIT 1",
+            "SELECT TOP 1 1 FROM Citas WHERE id_medico = ? AND id_paciente = ?",
             (id_medico, id_paciente),
         )
         if not cursor.fetchone():
@@ -626,7 +625,7 @@ def get_citas_stats(current_user):
             pending = cursor.fetchone()[0]
             
             # Citas para hoy
-            cursor.execute("SELECT COUNT(*) FROM Citas WHERE fecha_cita = date('now', 'localtime') AND estado = 'pendiente'")
+            cursor.execute("SELECT COUNT(*) FROM Citas WHERE fecha_cita = CAST(GETDATE() AS DATE) AND estado = 'pendiente'")
             today = cursor.fetchone()[0]
             
             # Citas completadas
@@ -664,7 +663,7 @@ def get_agenda_hoy(current_user):
                 JOIN Usuarios p_user ON p.id_usuario = p_user.id_usuario
                 JOIN Medicos m ON c.id_medico = m.id_medico
                 JOIN Usuarios m_user ON m.id_usuario = m_user.id_usuario
-                WHERE c.fecha_cita = date('now', 'localtime')
+                WHERE c.fecha_cita = CAST(GETDATE() AS DATE)
                 ORDER BY c.hora_cita
             """)
             citas = [{
@@ -818,7 +817,7 @@ def diagnostico_cita(current_user, id_cita):
                 return jsonify({'error': 'No autorizado para ver el diagnóstico de esta cita.'}), 403
 
             if request.method == 'GET':
-                cursor.execute("SELECT enfermedad_causa, descripcion_sintomas, strftime('%Y-%m-%d', fecha_diagnostico) AS fecha_diagnostico FROM Diagnostico WHERE id_cita = ? ORDER BY id_diagnostico DESC LIMIT 1", (id_cita,))
+                cursor.execute("SELECT TOP 1 enfermedad_causa, descripcion_sintomas, CONVERT(VARCHAR(10), fecha_diagnostico, 23) AS fecha_diagnostico FROM Diagnostico WHERE id_cita = ? ORDER BY id_diagnostico DESC", (id_cita,))
                 diag = cursor.fetchone()
                 if not diag:
                     return jsonify({})

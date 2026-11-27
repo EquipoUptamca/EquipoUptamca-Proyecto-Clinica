@@ -1,5 +1,5 @@
 from flask import Blueprint, jsonify, session, request
-import sqlite3 as pyodbc
+import pyodbc
 import logging
 from app.extensions import get_db_connection
 from datetime import datetime, timedelta
@@ -39,7 +39,7 @@ def admin_stats(current_user):
         cursor.execute("""
             SELECT COUNT(*) 
             FROM Citas 
-            WHERE DATE(fecha_cita) = DATE('now')
+            WHERE CAST(fecha_cita AS DATE) = CAST(GETDATE() AS DATE)
             AND estado != ?
         """, (ESTADO_CITA_CANCELADA,))
         stats['appointments'] = cursor.fetchone()[0]
@@ -57,7 +57,7 @@ def admin_stats(current_user):
             SELECT COUNT(*) 
             FROM Citas 
             WHERE estado = 'completada' 
-            AND fecha_cita >= DATE('now', '-7 days')
+            AND fecha_cita >= DATEADD(day, -7, CAST(GETDATE() AS DATE))
         """)
         stats['weekly_completed'] = cursor.fetchone()[0]
         
@@ -65,7 +65,7 @@ def admin_stats(current_user):
         cursor.execute("SELECT COUNT(*) FROM Horarios_disponibles")
         stats['total_horarios'] = cursor.fetchone()[0]
 
-        cursor.execute("SELECT COUNT(*) FROM Asistencias WHERE fecha = date('now', 'localtime')")
+        cursor.execute("SELECT COUNT(*) FROM Asistencias WHERE fecha = CAST(GETDATE() AS DATE)")
         stats['today_asistencias'] = cursor.fetchone()[0]
         
         return jsonify(stats)
@@ -106,16 +106,15 @@ def appointments_chart_data(current_user):
         if start_date.date() > end_date.date():
             return jsonify({'error': 'La fecha inicial no puede ser posterior a la fecha final.'}), 400
 
-        # SQLite devuelve DATE como texto; no debe tratarse como datetime.
         # Build the query
         query = """
             SELECT
-                date(fecha_cita) AS dia,
+                CAST(fecha_cita AS DATE) AS dia,
                 COUNT(id_cita) AS total
             FROM Citas
-            WHERE date(fecha_cita) BETWEEN date(?) AND date(?)
-            GROUP BY date(fecha_cita)
-            ORDER BY date(fecha_cita);
+            WHERE CAST(fecha_cita AS DATE) BETWEEN CAST(? AS DATE) AND CAST(? AS DATE)
+            GROUP BY CAST(fecha_cita AS DATE)
+            ORDER BY CAST(fecha_cita AS DATE);
         """
         params = (start_date.strftime('%Y-%m-%d'), end_date.strftime('%Y-%m-%d'))
         
@@ -166,7 +165,7 @@ def appointments_status_chart_data(current_user):
                 datetime.strptime(end_date_str, '%Y-%m-%d')
             except ValueError:
                 return jsonify({'error': 'Formato de fecha inválido. Use YYYY-MM-DD.'}), 400
-            where_extra = " AND date(fecha_cita) BETWEEN date(?) AND date(?)"
+            where_extra = " AND CAST(fecha_cita AS DATE) BETWEEN CAST(? AS DATE) AND CAST(? AS DATE)"
             params = [start_date_str, end_date_str]
         
         query = f"""
@@ -209,13 +208,12 @@ def recent_activity(current_user):
         
         # Obtener últimos 5 médicos registrados
         cursor.execute("""
-            SELECT m.id_medico, u.nombre_completo, m.especialidad, 
-                   strftime('%Y-%m-%d %H:%M:%S', m.fecha_creacion) as fecha
+            SELECT TOP 5 m.id_medico, u.nombre_completo, m.especialidad, 
+                   CONVERT(VARCHAR(19), m.fecha_creacion, 120) as fecha
             FROM Medicos m
             JOIN Usuarios u ON m.id_usuario = u.id_usuario
             WHERE m.estado = 'A'
             ORDER BY m.fecha_creacion DESC
-        LIMIT 5
         """)
         doctors = [{
             'id': row[0],
@@ -227,13 +225,12 @@ def recent_activity(current_user):
         
         # Obtener últimos 5 pacientes registrados
         cursor.execute("""
-            SELECT p.id_paciente, u.nombre_completo, 
-                   strftime('%Y-%m-%d %H:%M:%S', p.fecha_creacion) as fecha
+            SELECT TOP 5 p.id_paciente, u.nombre_completo, 
+                   CONVERT(VARCHAR(19), p.fecha_creacion, 120) as fecha
             FROM Pacientes p
             JOIN Usuarios u ON p.id_usuario = u.id_usuario
             WHERE p.estado = 'A'
             ORDER BY p.fecha_creacion DESC
-        LIMIT 5
         """)
         patients = [{
             'id': row[0],
@@ -244,8 +241,8 @@ def recent_activity(current_user):
         
         # Obtener últimas 5 citas programadas
         cursor.execute("""
-            SELECT c.id_cita, up.nombre_completo, um.nombre_completo,
-                   strftime('%Y-%m-%d %H:%M:%S', c.fecha_cita) || ' ' || strftime('%H:%M:%S', c.hora_cita) as fecha,
+            SELECT TOP 5 c.id_cita, up.nombre_completo, um.nombre_completo,
+                   CONVERT(VARCHAR(10), c.fecha_cita, 23) + ' ' + CONVERT(VARCHAR(8), c.hora_cita, 108) as fecha,
                    c.estado
             FROM Citas c
             JOIN Pacientes p ON c.id_paciente = p.id_paciente
@@ -253,7 +250,6 @@ def recent_activity(current_user):
             JOIN Medicos m ON c.id_medico = m.id_medico
             JOIN Usuarios um ON m.id_usuario = um.id_usuario
             ORDER BY c.fecha_creacion DESC
-        LIMIT 5
         """)
         appointments = [{
             'id': row[0],
@@ -301,9 +297,9 @@ def doctor_stats(current_user):
             SELECT COUNT(*) 
             FROM Citas 
             WHERE id_medico = ? 
-            AND DATE(fecha_cita) = DATE('now')
+            AND CAST(fecha_cita AS DATE) = CAST(GETDATE() AS DATE)
             AND estado != ?
-        """, (doctor_id,))
+        """, (doctor_id, ESTADO_CITA_CANCELADA))
         stats['today_appointments'] = cursor.fetchone()[0]
         
         # Obtener citas pendientes para este médico
@@ -321,18 +317,17 @@ def doctor_stats(current_user):
             FROM Citas 
             WHERE id_medico = ? 
             AND estado = 'completada' 
-            AND fecha_cita >= DATE('now', '-7 days')
+            AND fecha_cita >= DATEADD(day, -7, CAST(GETDATE() AS DATE))
         """, (doctor_id,))
         stats['weekly_completed'] = cursor.fetchone()[0]
         
         # Obtener próximo turno
         cursor.execute("""
-            SELECT tipo_turno, fecha, hora_inicio, hora_fin
+            SELECT TOP 1 tipo_turno, fecha, hora_inicio, hora_fin
             FROM Turnos 
             WHERE id_medico = ? 
-            AND fecha >= DATE('now')
+            AND fecha >= CAST(GETDATE() AS DATE)
             ORDER BY fecha, hora_inicio
-        LIMIT 1
         """, (doctor_id,))
         next_shift = cursor.fetchone()
         if next_shift:
@@ -370,7 +365,7 @@ def reception_stats(current_user):
         cursor.execute("""
             SELECT COUNT(*) 
             FROM Citas 
-            WHERE DATE(fecha_cita) = DATE('now')
+            WHERE CAST(fecha_cita AS DATE) = CAST(GETDATE() AS DATE)
             AND estado != 'cancelada'
         """)
         stats['today_appointments'] = cursor.fetchone()[0]
@@ -383,7 +378,7 @@ def reception_stats(current_user):
         cursor.execute("""
             SELECT COUNT(*) 
             FROM Pacientes 
-            WHERE fecha_creacion >= DATE('now', '-7 days')
+            WHERE fecha_creacion >= DATEADD(day, -7, CAST(GETDATE() AS DATE))
             AND estado = 'A'
         """)
         stats['weekly_new_patients'] = cursor.fetchone()[0]
@@ -393,7 +388,7 @@ def reception_stats(current_user):
             SELECT COUNT(*)
             FROM Citas 
             WHERE estado = 'pendiente' 
-            AND fecha_cita = DATE('now')
+            AND fecha_cita = CAST(GETDATE() AS DATE)
         """)
         stats['to_confirm'] = cursor.fetchone()[0]
         
@@ -423,7 +418,7 @@ def upcoming_appointments(current_user):
         if user_type == 'medico':
             # Para médicos: obtener sus próximas citas
             cursor.execute("""
-                SELECT c.id_cita, c.fecha_cita, c.hora_cita, c.estado,
+                SELECT TOP 10 c.id_cita, c.fecha_cita, c.hora_cita, c.estado,
                        u.nombre_completo as paciente_nombre, c.motivo_consulta
                 FROM Citas c
                 JOIN Pacientes p ON c.id_paciente = p.id_paciente
@@ -431,30 +426,28 @@ def upcoming_appointments(current_user):
                 JOIN Medicos m ON c.id_medico = m.id_medico
                 WHERE m.id_usuario = ?
                 AND c.estado IN ('pendiente', 'confirmada') 
-                AND c.fecha_cita >= DATE('now')
+                AND c.fecha_cita >= CAST(GETDATE() AS DATE)
                 ORDER BY c.fecha_cita, c.hora_cita
-            LIMIT 10
             """, (user_id,))
             
         elif user_type == 'paciente':
             # Para pacientes: obtener sus próximas citas
             cursor.execute("""
-                SELECT c.id_cita, c.fecha_cita, c.hora_cita, c.estado,
+                SELECT TOP 5 c.id_cita, c.fecha_cita, c.hora_cita, c.estado,
                        u.nombre_completo as medico_nombre, c.motivo_consulta
                 FROM Citas c
                 JOIN Medicos m ON c.id_medico = m.id_medico
                 JOIN Usuarios u ON m.id_usuario = u.id_usuario
                 JOIN Pacientes p ON c.id_paciente = p.id_paciente
                 WHERE p.id_usuario = ?
-                AND c.fecha_cita >= DATE('now')
+                AND c.fecha_cita >= CAST(GETDATE() AS DATE)
                 ORDER BY c.fecha_cita, c.hora_cita
-            LIMIT 5
             """, (user_id,))
             
         else:
             # Para admin/recepción: obtener todas las próximas citas
             cursor.execute("""
-                SELECT c.id_cita, c.fecha_cita, c.hora_cita, c.estado,
+                SELECT TOP 10 c.id_cita, c.fecha_cita, c.hora_cita, c.estado,
                        up.nombre_completo as paciente_nombre,
                        um.nombre_completo as medico_nombre,
                        c.motivo_consulta
@@ -463,9 +456,8 @@ def upcoming_appointments(current_user):
                 JOIN Usuarios up ON p.id_usuario = up.id_usuario
                 JOIN Medicos m ON c.id_medico = m.id_medico
                 JOIN Usuarios um ON m.id_usuario = um.id_usuario
-                WHERE c.fecha_cita >= DATE('now')
+                WHERE c.fecha_cita >= CAST(GETDATE() AS DATE)
                 ORDER BY c.fecha_cita, c.hora_cita
-            LIMIT 10
             """)
         
         appointments = []

@@ -2,7 +2,7 @@ from flask import Blueprint, render_template, jsonify, request, session, redirec
 from app.middleware import login_required
 from app.extensions import get_db_connection
 import logging
-import sqlite3 as pyodbc
+import pyodbc
 from werkzeug.security import check_password_hash, generate_password_hash
 
 profile_bp = Blueprint('profile', __name__)

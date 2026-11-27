@@ -1,7 +1,7 @@
 from flask import Blueprint, request, jsonify, current_app, flash
 from app.middleware import login_required, role_required
 from app.utils.mailer import enviar_correo
-import sqlite3 as pyodbc
+import pyodbc
 import logging
 import secrets
 import smtplib
@@ -50,9 +50,11 @@ def validate_user_data(data, is_update=False):
         if not re.match(r"[^@]+@[^@]+\.[^@]+", data['gmail']):
             return {'error': 'El formato del email no es válido'}, 400
 
-    # Validar formato de cédula
-    if len(str(data['cedula'])) > 20:
-        return {'error': 'La cédula no puede exceder los 20 caracteres'}, 400
+    # Validar formato de cédula (Ej: V-17457824)
+    cedula_str = str(data['cedula']).strip().upper()
+    if not re.match(r'^[VEGJ]-\d{5,9}$', cedula_str):
+        return {'error': 'El formato de la cédula es inválido. Use el formato V-17457824'}, 400
+    data['cedula'] = cedula_str
 
     # Validar teléfono si se proporciona
     if 'telefono' in data and data['telefono']:
@@ -121,16 +123,16 @@ def get_users(current_user):
 
         if status is not None:
             query += " AND activo = ?"
-            params.append(bool(status))
+            params.append(1 if status else 0)
 
         # Contar total de registros
         count_query = f"SELECT COUNT(*) FROM ({query}) AS total"
         cursor.execute(count_query, params)
         total_users = cursor.fetchone()[0]
 
-        # Aplicar paginación
-        query += " ORDER BY nombre_completo LIMIT ? OFFSET ?"
-        params.extend([per_page, (page - 1) * per_page])
+        # Aplicar paginación (T-SQL)
+        query += " ORDER BY nombre_completo OFFSET ? ROWS FETCH NEXT ? ROWS ONLY"
+        params.extend([(page - 1) * per_page, per_page])
 
         cursor.execute(query, params)
         users = cursor.fetchall()
@@ -314,8 +316,9 @@ def create_user(current_user):
                 patient_data['telefono_emergencia']))
             logging.info(f"Created patient record for new user_id: {new_user_id} with detailed info.")
         elif tipo_usuario == 'medico':
-            cursor.execute("INSERT INTO Medicos (id_usuario, estado) VALUES (?, 'A')", (new_user_id,))
-            logging.info(f"Created doctor record for new user_id: {new_user_id}")
+            # No crear registro incompleto en Medicos aquí. El perfil profesional de médico
+            # (especialidad, número de colegiado, etc.) se completará en la sección de Médicos ("Nuevo Perfil de Médico").
+            logging.info(f"Usuario médico creado para id_usuario: {new_user_id}. Pendiente completar perfil en Médicos.")
 
         conn.commit()
 

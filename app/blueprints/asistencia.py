@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-import sqlite3 as pyodbc
+import pyodbc
 import logging
 from datetime import datetime, date, time, timedelta
 from app.extensions import get_db_connection
