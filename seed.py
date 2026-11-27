@@ -14,8 +14,14 @@ import os, sys
 from datetime import date, timedelta
 from werkzeug.security import generate_password_hash
 
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+if hasattr(sys.stderr, 'reconfigure'):
+    sys.stderr.reconfigure(encoding='utf-8', errors='replace')
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from app.extensions import get_db_connection
+from app.schema.init_database import init_database
 
 PWD_MED = 'medico123'
 PWD_PAC = 'paciente123'
@@ -94,6 +100,10 @@ def _user(cursor, nombre, login, pwd_hash, id_rol, cedula, tel, mail, tipo, veri
     cursor.execute("SELECT id_usuario FROM Usuarios WHERE usuario_login = ?", (login,))
     row = cursor.fetchone()
     if row:
+        cursor.execute(
+            "UPDATE Usuarios SET contraseña = ?, activo = 1, email_verified = ? WHERE id_usuario = ?",
+            (pwd_hash, verified, row[0]),
+        )
         return row[0], False
     cursor.execute("""
         INSERT INTO Usuarios
@@ -239,6 +249,7 @@ def main():
     print("═" * 60)
     print("  FASE 8 — SEED DE DATOS REALES")
     print("═" * 60)
+    init_database()
     conn = get_db_connection()
     if not conn:
         print("❌ Sin conexión"); return 1

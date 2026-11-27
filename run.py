@@ -1,7 +1,14 @@
 """Punto único de entrada de MedAsistencia."""
 import os
 import secrets
+import sys
 from pathlib import Path
+
+# Evitar UnicodeEncodeError en consolas de Windows (cp1252)
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+if hasattr(sys.stderr, 'reconfigure'):
+    sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
 from app import create_app
 from app.schema.init_database import init_database
